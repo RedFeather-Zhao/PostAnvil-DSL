@@ -1,0 +1,13 @@
+# @description GROUP 生成的类别可继续参与后续 FILTER 管道，源类别不被再次过滤。
+# @instance ITEM 0 0 40 30 0.50
+# @instance ITEM 0 0 35 15 0.50
+# @instance ITEM 0 0 20 40 0.50
+# @expect count ITEM 3
+# @expect count BIG 1
+# @expect ids BIG 1
+RULE GROUP "big" FROM "item" {
+	self.w > 30
+}
+RULE FILTER "big" {
+	self.h > 20
+}

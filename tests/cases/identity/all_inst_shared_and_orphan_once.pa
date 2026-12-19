@@ -1,0 +1,15 @@
+# @description ALL_INST 恰好访问共享实例和孤儿实例各一次；self.index 来自内置列表。
+# @instance PERSON 0 0 10 10 0.90
+# @add_to ALSO_PERSON 1
+# @instance - 0 0 10 10 0.50
+# @expect by_id_num 1 CONF 1.9
+# @expect by_id_num 1 ALL_INDEX 1
+# @expect by_id_num 2 CONF 1.5
+# @expect by_id_num 2 ALL_INDEX 2
+# @expect count PERSON 1
+# @expect count ALSO_PERSON 1
+# @expect count ALL_INST 2
+RULE ATTR ALL_INST {
+	self.conf = self.conf + 1
+	self.all_index = self.index
+}

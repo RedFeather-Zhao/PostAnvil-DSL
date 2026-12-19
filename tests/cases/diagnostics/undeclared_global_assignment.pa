@@ -1,0 +1,4 @@
+x = 1
+# @expect compile_error semantic
+# @expect compile_what_contains "Cannot assign to undeclared global variable 'X'"
+# @description 未声明的全局变量不能用裸赋值隐式创建。

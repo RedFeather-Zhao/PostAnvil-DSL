@@ -1,0 +1,12 @@
+# @description 无参函数以最后一个表达式作为隐式返回值，TRUE 结果按条件过滤。
+# @instance A 0 0 10 10 0.90
+# @instance B 0 0 10 10 0.30
+# @expect count A 1
+# @expect count B 1
+# @expect count ALL_INST 2
+RULE FUNC always_true() -> BOOL {
+	TRUE
+}
+RULE FILTER @ALL_CLASS {
+	always_true()
+}

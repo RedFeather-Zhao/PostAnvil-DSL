@@ -190,7 +190,7 @@ Java 示例位于 `bindings/android/java/org/postanvil/NativeBridge.java`。先�
 验证动态库加载和基本执行：
 
 ```java
-if (!"0.8.0".equals(NativeBridge.version())) {
+if (!"0.8.4".equals(NativeBridge.version())) {
     throw new AssertionError("Unexpected PostAnvil native version");
 }
 

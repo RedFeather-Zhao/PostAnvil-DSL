@@ -5,6 +5,7 @@
 ## 本页目录
 
 - [工程结构](#工程结构)
+- [测试组织](#测试组织)
 - [选择构建方式](#选择构建方式)
 - [Windows 与 Visual Studio](#windows-与-visual-studio)
 - [Linux、macOS 与 Ninja](#linuxmacos-与-ninja)
@@ -24,7 +25,7 @@ PostAnvil/
 │  ├─ antlr4-runtime/src/   直接参与构建的 Runtime 4.13.2 源码
 │  └─ licenses/             第三方许可证
 ├─ tools/antlr/             ANTLR JAR 与 Runtime 原始源码 ZIP
-├─ tests/                   69 项跨平台测试与预编译头
+├─ tests/                   宿主 API 单元测试与独立 DSL 语义用例
 ├─ bindings/python/         pybind11 扩展
 ├─ bindings/android/        Android JNI 适配层
 ├─ packaging/               本地原生包构建脚本
@@ -36,6 +37,39 @@ ANTLR 头目录、宏或外部 `antlr4-runtime.lib`。
 
 DSL 语法、规则、类型、内置属性与宿主 API 的完整说明见
 [DSL 快速开始](../dsl/README.md)。
+
+## 测试组织
+
+测试架构分成两类：
+
+- `tests/unit/*.cpp` 中每个文件只包含一个直接验证 C++ 宿主 API 的单元测试，例如
+  版本号、dummy 实例、句柄上下文和 Scene 深复制。
+- `tests/cases/**/*.pa` 中每个文件都是一个独立的 DSL 语义用例。脚本本身是合法
+  PostAnvil 源码，输入场景、导入值和断言通过 `# @...` 注释元数据声明；格式和
+  全部断言指令见 [语义用例说明](../../tests/cases/README.md)。
+
+`tests/CMakeLists.txt` 会自动发现所有 `.pa` 文件，并为每个文件注册一条独立 CTest；
+无需在 CMake 或 C++ 中重复登记。常用命令：
+
+```powershell
+# 运行全部原生测试
+ctest --preset vs2026-debug --output-on-failure
+
+# 只运行独立的 DSL 语义用例，或只运行 C++ 宿主单元测试
+ctest --preset vs2026-debug -L semantic --output-on-failure
+ctest --preset vs2026-debug -L unit --output-on-failure
+
+# 单独复现一个语义脚本
+.\out\build\vs2026-x64\tests\Debug\postanvil_tests.exe --case filter/basic_confidence.pa
+
+# 列出全部脚本，或运行全部脚本
+.\out\build\vs2026-x64\tests\Debug\postanvil_tests.exe --list-cases
+.\out\build\vs2026-x64\tests\Debug\postanvil_tests.exe --semantic
+```
+
+不带参数运行 `postanvil_tests.exe` 时依次运行宿主单元测试和全部脚本语义测试。修改
+`.pa` 文件不需要改 C++；新增、移动或删除脚本后，CMake 的 `CONFIGURE_DEPENDS` 会刷新
+对应的 CTest 条目。
 
 ## 选择构建方式
 
@@ -278,11 +312,11 @@ Python wheel 和 Android SDK 工作流；所有平台成功后，下载正式发
 `SHA256SUMS.txt`，并创建同名 GitHub Release。任一平台失败时不会发布不完整版本。
 
 发布前必须确保标签版本与 `CMakeLists.txt`、`pyproject.toml` 和 `src/api.cpp` 中的
-版本一致。例如发布 `0.8.0`：
+版本一致。例如发布 `0.8.4`：
 
 ```bash
-git tag v0.8.0
-git push origin v0.8.0
+git tag v0.8.4
+git push origin v0.8.4
 ```
 
 Release 附件包括：

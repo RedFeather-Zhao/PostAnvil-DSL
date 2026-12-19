@@ -1,0 +1,13 @@
+# @description BOOL 排序键中以 FALSE < TRUE 为序，DESC 将 TRUE 排在前面。
+# @instance PERSON 0 0 10 10 0.30
+# @instance PERSON 0 0 10 10 0.90
+# @instance PERSON 0 0 10 10 0.80
+# @instance PERSON 0 0 10 10 0.10
+# @expect ids PERSON 2 3 1 4
+RULE FUNC is_high(c: NUM) -> BOOL {
+	RETURN c > 0.5
+}
+RULE SORT "person" {
+	is_high(self.conf) DESC
+	self.id ASC
+}

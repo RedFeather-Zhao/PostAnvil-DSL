@@ -1,0 +1,14 @@
+# @description 关键字、DSL 标识符、类别名、属性名和内置对象名都大小写不敏感。
+# @instance X 0 0 20 20 0.90
+# @instance X 0 0 5 5 0.90
+# @instance X 0 0 20 20 0.30
+# @expect class_num X TEST 1
+# @expect count X 1
+# @expect ids X 1
+rule attr "X" {
+	"X".test = 1
+}
+RULE FILTER @ALL_CLASS {
+	SELF.CONF > 0.5
+	SELF.W > 10
+}

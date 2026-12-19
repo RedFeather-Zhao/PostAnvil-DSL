@@ -1,0 +1,11 @@
+# @description 带 AS 的 IMPORT 由宿主按本地别名注入；宿主原生名不参与运行时查表。
+# @instance A 0 0 10 10 0.80
+# @instance A 0 0 10 10 0.30
+# @import NUM CONF_THRESHOLD 0.60
+# @expect count A 1
+# @expect export_num kept 1
+IMPORT NUM host_conf AS conf_threshold
+RULE FILTER @ALL_CLASS {
+	self.conf > conf_threshold
+}
+EXPORT "A".count AS kept

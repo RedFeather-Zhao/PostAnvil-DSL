@@ -1,0 +1,27 @@
+# @description 数学内置函数的 0、1、负数边界值和半整数取整行为。
+# @expect export_num sqrt_zero 0
+# @expect export_num abs_negative_zero 0
+# @expect export_num pow_zero_zero 1
+# @expect export_num log_one 0
+# @expect export_num log10_one 0
+# @expect export_num exp_zero 1
+# @expect export_num round_negative_half -2
+# @expect export_num round_positive_half 3
+# @expect export_num floor_negative -2
+# @expect export_num ceil_negative -1
+# @expect export_num clamp_negative -5
+# @expect export_num minimum -2
+# @expect export_num maximum 3
+EXPORT _SQRT(0) AS sqrt_zero
+EXPORT _ABS(-0.0) AS abs_negative_zero
+EXPORT _POW(0, 0) AS pow_zero_zero
+EXPORT _LOG(1) AS log_one
+EXPORT _LOG10(1) AS log10_one
+EXPORT _EXP(0) AS exp_zero
+EXPORT _ROUND(-1.5) AS round_negative_half
+EXPORT _ROUND(2.5) AS round_positive_half
+EXPORT _FLOOR(-1.2) AS floor_negative
+EXPORT _CEIL(-1.2) AS ceil_negative
+EXPORT _CLAMP(-5, -10, 10) AS clamp_negative
+EXPORT _MIN(-2, 3) AS minimum
+EXPORT _MAX(-2, 3) AS maximum

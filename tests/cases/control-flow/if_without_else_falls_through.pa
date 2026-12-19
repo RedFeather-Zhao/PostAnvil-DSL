@@ -1,0 +1,11 @@
+# @description IF 没有 ELSE 且条件为假时继续执行后续语句；条件分支在函数中拥有独立作用域。
+# @expect export_num negative -1
+# @expect export_num positive 1
+RULE FUNC classify(x: NUM) -> NUM {
+	NUM result = -1
+	IF x > 0 {
+		result = 1
+	}
+	RETURN result
+}
+EXPORT classify(-1) AS negative, classify(2) AS positive

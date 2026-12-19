@@ -1,0 +1,10 @@
+# @description 加减和一元负号的优先级、比较运算与实例 ID 保留。
+# @instance D 10 50 20 10 0.50
+# @instance D 50 50 200 10 0.50
+# @instance D 100 150 10 10 0.50
+# @expect count D 1
+# @expect ids D 2
+RULE FILTER "d" {
+	self.x1 + self.w > 100
+	-self.y1 > -100
+}

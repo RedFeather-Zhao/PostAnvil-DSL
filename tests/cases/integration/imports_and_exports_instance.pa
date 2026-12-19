@@ -1,0 +1,14 @@
+# @description 宿主可以注入 INST 句柄，DSL 可以读取其属性并把带 ID 的句柄导出。
+# @instance PERSON 0 0 10 10 0.90
+# @instance PERSON 0 0 10 10 0.50
+# @instance ANCHOR 0 0 10 10 0.70
+# @import INST anchor #3
+# @expect count PERSON 1
+# @expect ids PERSON 1
+# @expect export_inst selected_anchor 3
+# @expect by_id_num 3 CONF 0.7
+IMPORT INST anchor
+RULE FILTER "person" {
+	self.conf >= anchor.conf
+}
+EXPORT anchor AS selected_anchor

@@ -1,0 +1,28 @@
+# @description FOR obj IN ALL_INST 的循环变量带 ALL_INST 上下文，index 是内置列表的实时位置。
+# @instance A 0 0 10 10 0.90
+# @instance B 0 0 10 10 0.80
+# @instance A 0 0 10 10 0.70
+# @expect export_num total 9
+# @expect export_num cls_matches 3
+RULE FUNC summarize() -> NUM {
+	NUM total = 0
+	NUM cls_matches = 0
+	FOR obj IN ALL_INST {
+		total = total + obj.index
+		IF obj.cls == "ALL_INST" {
+			cls_matches = cls_matches + 1
+		}
+	}
+	RETURN total + cls_matches
+}
+EXPORT summarize() AS total
+RULE FUNC count_cls() -> NUM {
+	NUM matched = 0
+	FOR obj IN ALL_INST {
+		IF obj.cls == "ALL_INST" {
+			matched = matched + 1
+		}
+	}
+	RETURN matched
+}
+EXPORT count_cls() AS cls_matches

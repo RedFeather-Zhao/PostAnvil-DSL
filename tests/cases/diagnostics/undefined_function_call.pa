@@ -1,0 +1,4 @@
+EXPORT missing(1) AS value
+# @expect compile_error semantic
+# @expect compile_what_contains "Undefined function: 'MISSING'"
+# @description 调用未定义函数会在编译期报告函数名。

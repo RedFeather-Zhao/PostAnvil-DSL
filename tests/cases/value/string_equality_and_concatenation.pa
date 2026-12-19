@@ -1,0 +1,13 @@
+# @description 字符串 + 拼接与 == / != 比较，区分大小写按字节序列比较。
+# @expect export_bool equal true
+# @expect export_bool different false
+# @expect export_bool unequal true
+# @expect export_bool case_sensitive false
+# @expect export_str joined "abcd"
+STR a = "abc"
+STR b = "ab" + "c"
+EXPORT a == b AS equal
+EXPORT a != b AS different
+EXPORT b != "abd" AS unequal
+EXPORT b == "ABC" AS case_sensitive
+EXPORT b + "d" AS joined

@@ -1,0 +1,9 @@
+# @description 数值除以正零或负零都遵循文档约定返回 0，而不是产生非有限结果。
+# @expect export_num positive_zero 0
+# @expect export_num negative_zero 0
+# @expect export_num zero_over_zero 0
+# @expect export_num divide_by_negative_zero 0
+EXPORT 5 / 0 AS positive_zero
+EXPORT -5 / 0 AS negative_zero
+EXPORT 0 / 0 AS zero_over_zero
+EXPORT 1 / -0.0 AS divide_by_negative_zero

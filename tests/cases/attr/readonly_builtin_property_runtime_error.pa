@@ -1,0 +1,6 @@
+# @description 向只读内置实例属性写入会在运行期抛出 PARuntimeError。
+# @instance A 0 0 10 10 0.80
+# @expect runtime_error "read-only built-in property"
+RULE ATTR "A" {
+	self.area = 5
+}

@@ -1,0 +1,12 @@
+# @description 隐式返回 FALSE 的布尔函数在 @ALL_CLASS 管道中过滤全部普通类别成员。
+# @instance A 0 0 10 10 0.90
+# @instance B 0 0 10 10 0.30
+# @expect count A 0
+# @expect count B 0
+# @expect count ALL_INST 2
+RULE FUNC always_false() -> BOOL {
+	FALSE
+}
+RULE FILTER @ALL_CLASS {
+	always_false()
+}

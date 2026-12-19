@@ -1,0 +1,7 @@
+# @description 临时类别组中指向同一类别的大小写写法去重，只执行一次。
+# @instance PERSON 0 0 10 10 0.90
+# @expect by_id_num 1 CONF 1.9
+# @expect count PERSON 1
+RULE ATTR "person", "PERSON" {
+	self.conf = self.conf + 1
+}

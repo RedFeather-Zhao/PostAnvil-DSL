@@ -1,0 +1,5 @@
+# @description ANY 全局变量用具体类型的初始化表达式确定后续实际类型，并可参与数值运算。
+# @expect export_num result 3
+ANY threshold = 2
+NUM result = threshold + 1
+EXPORT result AS result

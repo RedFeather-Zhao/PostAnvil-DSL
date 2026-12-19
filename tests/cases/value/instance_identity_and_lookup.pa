@@ -1,0 +1,20 @@
+# @description 按稳定 ID 与按类别实时索引查询到同一实例；ATTR 可保存 id、index、cls。
+# @instance PERSON 0 0 10 10 0.40
+# @instance PERSON 0 0 10 10 0.80
+# @instance PERSON 0 0 10 10 0.60
+# @expect count PERSON 1
+# @expect ids PERSON 2
+# @expect inst_num PERSON 1 SAVED_ID 2
+# @expect inst_num PERSON 1 SAVED_INDEX 1
+# @expect inst_str PERSON 1 SAVED_CLS PERSON
+INST selected_by_id = _INST_ID(2)
+INST selected_by_index = _INST_INDEX("person", 2)
+RULE FILTER "person" {
+	self.id == selected_by_id.id
+	self.id == selected_by_index.id
+}
+RULE ATTR "person" {
+	self.saved_id = self.id
+	self.saved_index = self.index
+	self.saved_cls = self.cls
+}

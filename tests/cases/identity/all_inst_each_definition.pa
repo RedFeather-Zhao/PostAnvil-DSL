@@ -1,0 +1,10 @@
+# @description ATTR ALL_INST 对每个实例顺序执行所有属性定义，即使实例在多个普通类别中共享。
+# @instance PERSON 0 0 10 10 0.90
+# @add_to ALSO_PERSON 1
+# @expect by_id_num 1 FIRST 0.9
+# @expect by_id_num 1 SECOND 1.8
+# @expect count ALL_INST 1
+RULE ATTR ALL_INST {
+	self.first = self.conf
+	self.second = self.conf * 2
+}

@@ -1,0 +1,3 @@
+# @description _EXP 溢出为非有限值时抛出 PARuntimeError。
+# @expect runtime_error "_EXP produced a non-finite result"
+EXPORT _EXP(1000) AS value

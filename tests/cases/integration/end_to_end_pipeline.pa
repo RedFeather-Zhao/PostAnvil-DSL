@@ -1,0 +1,25 @@
+# @description 导入、全局变量、ATTR、FILTER、GROUP 和导出组成完整管道。
+# @instance PERSON 0 0 30 20 0.90
+# @instance PERSON 0 0 20 20 0.60
+# @instance PERSON 0 0 40 30 0.70
+# @instance PERSON 0 0 30 20 0.30
+# @import NUM MIN_CONF 0.50
+# @expect count PERSON 2
+# @expect count HIGH_RISK 2
+# @expect export_num total_person 2
+# @expect export_num high_risk_count 2
+IMPORT NUM min_conf
+NUM area_threshold = 500
+RULE ATTR "person" {
+	self.risk = self.conf * 2.0
+	self.norm_area = self.arean
+}
+RULE FILTER "person" {
+	self.conf > min_conf
+	self.area > area_threshold
+}
+RULE GROUP "high_risk" FROM "person" {
+	self.risk > 1.0
+}
+EXPORT "high_risk".count AS high_risk_count
+EXPORT "person".count AS total_person

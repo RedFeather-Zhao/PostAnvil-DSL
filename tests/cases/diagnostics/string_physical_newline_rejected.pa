@@ -1,0 +1,4 @@
+# @description 字符串不能跨物理行；应返回结构化语法错误而不是静默吞掉后半段。
+STR value = "first
+second"
+# @expect compile_error syntax

@@ -1,0 +1,14 @@
+# @description GROUP 只建立 ID 成员关系；后续 ATTR 对同一实例的修改在两个类别中可见。
+# @instance PERSON 0 0 10 10 0.90
+# @instance PERSON 0 0 10 10 0.70
+# @expect count PERSON 2
+# @expect count SELECTED 1
+# @expect ids SELECTED 1
+# @expect same_instance PERSON 1 SELECTED 1
+# @expect by_id_num 1 SHARED_SCORE 42
+RULE GROUP "selected" FROM "person" {
+	self.conf > 0.8
+}
+RULE ATTR "selected" {
+	self.shared_score = 42
+}

@@ -1,0 +1,5 @@
+# @description _INST_ID 对不存在或非法正整数 ID 抛查询异常，而不是返回 dummy。
+# @instance A 0 0 10 10 0.80
+# @expect runtime_error "Instance id 2 not found"
+INST item = _INST_ID(2)
+EXPORT item.id AS value

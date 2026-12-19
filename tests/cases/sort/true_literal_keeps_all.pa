@@ -1,0 +1,8 @@
+# @description 字面量 TRUE 保留类别全部成员，并保持原有顺序。
+# @instance A 0 0 10 10 0.90
+# @instance A 0 0 10 10 0.60
+# @expect count A 2
+# @expect ids A 1 2
+RULE FILTER @ALL_CLASS {
+	TRUE
+}

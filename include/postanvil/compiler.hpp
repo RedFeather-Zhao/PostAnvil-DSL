@@ -400,7 +400,7 @@ private: // Listener 回调实现
 			// 导入参数并执行
 			size_t arg_count = std::min(args.size(), param_names.size());
 			for (size_t i = 0; i < arg_count; ++i) {
-				ctx.set_var(param_names[i], args[i]);
+				ctx.define_var(param_names[i], args[i]);
 			}
 			for (auto& stmt : body_stmts) {
 				if (ctx.is_returned) {
@@ -452,7 +452,7 @@ private: // Listener 回调实现
 
 		return [name, func = std::move(typed.func)](EvaluationContext& ctx) {
 			Val val = func(ctx);
-			ctx.set_var(name, val);
+			ctx.define_var(name, std::move(val));
 		};
 	}
 
@@ -587,7 +587,7 @@ private: // Listener 回调实现
 			if (source_kind == ForSourceKind::ALL_CLASSES) {
 				for (const auto& cls_name : ctx.scene.cls_names()) {
 					ctx.push_scope();
-					ctx.set_var(loop_var, cls_name);
+					ctx.define_var(loop_var, cls_name);
 					for (auto& stmt : body_stmts) {
 						if (ctx.is_returned) {
 							break;
@@ -610,7 +610,7 @@ private: // Listener 回调实现
 			for (const auto id : ctx.scene.cls_insts(cls_name)) {
 				ctx.push_scope();
 				auto current = ctx.enter_instance(InstanceHandle{ id, cls_name });
-				ctx.set_var(loop_var, Val(ctx.curr_handle));
+				ctx.define_var(loop_var, Val(ctx.curr_handle));
 				for (auto& stmt : body_stmts) {
 					if (ctx.is_returned) {
 						break;

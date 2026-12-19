@@ -1,0 +1,8 @@
+RULE FILTER "A"
+self.conf > 0.5
+}
+# @expect compile_error syntax
+# @expect compile_line 2
+# @expect compile_column 1
+# @expect compile_what_contains "Unexpected token 'self'."
+# @description 规则头缺少块起始花括号时，下一行首个 token 被作为错误位置并给出结构提示。

@@ -1,0 +1,19 @@
+# @description 动态实例属性 obj.(prop) 在聚合函数中按运行时字符串决定属性名。
+# @instance PERSON 0 0 10 10 0.90
+# @instance PERSON 0 0 20 20 0.70
+# @instance PERSON 0 0 30 30 0.50
+# @expect class_num PERSON AVG_CONF 0.7
+# @expect class_num PERSON AVG_AREA 466.6666666666667
+RULE FUNC fn_avg(cls: STR, prop: STR) -> NUM {
+	NUM total = 0
+	FOR item IN cls {
+		total = total + item.(prop)
+	}
+	RETURN total / cls.count
+}
+NUM avg_conf = fn_avg("person", "conf")
+NUM avg_area = fn_avg("person", "area")
+RULE ATTR "person" {
+	"person".avg_conf = avg_conf
+	"person".avg_area = avg_area
+}

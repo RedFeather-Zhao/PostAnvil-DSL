@@ -1,0 +1,14 @@
+# @description ATTR 可写 x1、y1、w、h、conf，读取时派生属性随内置值重新计算。
+# @instance BOX 0 0 10 10 0.50
+# @expect by_id_num 1 X1 3
+# @expect by_id_num 1 Y1 4
+# @expect by_id_num 1 W 20
+# @expect by_id_num 1 H 30
+# @expect by_id_num 1 CONF 0.75
+RULE ATTR "box" {
+	self.x1 = 3
+	self.y1 = 4
+	self.w = 20
+	self.h = 30
+	self.conf = 0.75
+}

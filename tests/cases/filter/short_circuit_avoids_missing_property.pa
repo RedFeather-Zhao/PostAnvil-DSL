@@ -1,0 +1,8 @@
+# @description AND/OR 短路求值：短路右侧即使引用不存在的动态属性也不报错。
+# @instance A 0 0 10 10 0.50
+RULE ATTR "A" {
+	self.from_false_and = FALSE AND self.missing > 0
+	self.from_true_or = TRUE OR self.missing > 0
+}
+# @expect inst_bool A 1 FROM_FALSE_AND false
+# @expect inst_bool A 1 FROM_TRUE_OR true

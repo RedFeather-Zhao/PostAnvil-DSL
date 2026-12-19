@@ -1,0 +1,9 @@
+# @description global 是普通类别名，不再具有“所有类别”的特殊选择器含义。
+# @instance GLOBAL 0 0 10 10 0.90
+# @instance PERSON 0 0 10 10 0.10
+# @expect count GLOBAL 1
+# @expect count PERSON 1
+# @expect count ALL_INST 2
+RULE FILTER "global" {
+	self.conf > 0.5
+}

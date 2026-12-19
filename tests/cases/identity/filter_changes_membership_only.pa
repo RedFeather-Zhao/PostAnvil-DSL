@@ -1,0 +1,11 @@
+# @description FILTER 仅移除类别成员关系；实例实体、稳定 ID 和 ALL_INST 保留。
+# @instance PERSON 0 0 10 10 0.90
+# @instance PERSON 0 0 10 10 0.40
+# @expect count PERSON 1
+# @expect ids PERSON 1
+# @expect inst_count 2
+# @expect by_id_num 2 CONF 0.4
+# @expect count ALL_INST 2
+RULE FILTER "person" {
+	self.conf > 0.5
+}

@@ -1,0 +1,12 @@
+# @description 数值型全局变量可从多个条件中被引用，并参与数值比较。
+# @instance A 0 0 20 20 0.70
+# @instance A 0 0 20 20 0.50
+# @instance A 0 0 10 20 0.70
+# @expect count A 1
+# @expect ids A 1
+NUM min_conf = 0.6
+NUM min_w = 15
+RULE FILTER @ALL_CLASS {
+	self.conf > min_conf
+	self.w > min_w
+}

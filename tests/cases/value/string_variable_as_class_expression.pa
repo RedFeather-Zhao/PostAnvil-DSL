@@ -1,0 +1,12 @@
+# @description STR 变量可作为 FILTER 类别选择器，运行时转换为大写的类别名。
+# @instance ANIMAL 0 0 10 10 0.90
+# @instance ANIMAL 0 0 10 10 0.50
+# @instance CAR 0 0 10 10 0.90
+# @expect count ANIMAL 1
+# @expect ids ANIMAL 1
+# @expect count CAR 1
+# @expect ids CAR 3
+STR target = "animal"
+RULE FILTER target {
+	self.conf > 0.7
+}

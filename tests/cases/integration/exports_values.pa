@@ -1,0 +1,15 @@
+# @description EXPORT 读取执行到该位置的管道状态，支持类别属性和任意表达式。
+# @instance PERSON 0 0 10 10 0.90
+# @instance PERSON 0 0 10 10 0.60
+# @instance PERSON 0 0 10 10 0.30
+# @expect count PERSON 2
+# @expect export_num person_count 2
+# @expect export_num max_risk 1.8
+RULE ATTR "person" {
+	self.risk = self.conf * 2.0
+}
+RULE FILTER "person" {
+	self.conf > 0.5
+}
+EXPORT "person".count AS person_count
+EXPORT 1.8 AS max_risk

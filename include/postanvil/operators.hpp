@@ -130,25 +130,36 @@ struct EvaluationContext {
 	}
 
 	/**
-	 * @brief 设置当前作用域局部/全局变量
-	 * 
+	 * @brief 在当前最内层作用域声明局部变量
+	 * @details 无局部作用域时写入全局变量。该函数只用于变量声明、函数参数
+	 *          和循环变量绑定，不用于普通赋值。
+	 *
 	 * @param name	- 变量名
-	 * @param val	- 变量值
+	 * @param val	- 变量初值
+	 */
+	void define_var(const std::string& name, Val val) {
+		if (local_stack.empty()) {
+			scene.io_set(name, std::move(val));
+			return;
+		}
+		local_stack.back()[name] = std::move(val);
+	}
+
+	/**
+	 * @brief 给已声明的变量赋值
+	 * @details 从最内层向外查找局部变量，找到则更新最近的绑定；若没有
+	 *          同名局部变量，则更新全局变量，不会隐式创建新的局部变量。
+	 *
+	 * @param name	- 变量名
+	 * @param val	- 变量新值
 	 */
 	void set_var(const std::string& name, const Val& val) {
-		// 从内向外查找，若找到则更新；否则在最近的作用域中创建
 		for (auto it = local_stack.rbegin(); it != local_stack.rend(); ++it) {
 			if (auto found = it->find(name); found != it->end()) {
 				found->second = val;
 				return;
 			}
 		}
-		// 局部作用域存在时，在当前最内层创建
-		if (!local_stack.empty()) {
-			local_stack.back()[name] = val;
-			return;
-		}
-		// 无局部作用域（顶层），视为全局变量
 		scene.io_set(name, val);
 	}
 

@@ -1,0 +1,6 @@
+RULE SORT "A" {
+	self ASC
+}
+# @expect compile_error semantic
+# @expect compile_what_contains "SORT key must be NUM, STR, BOOL or ANY, got INST"
+# @description INST 不能作为排序键，必须排序其具体属性。

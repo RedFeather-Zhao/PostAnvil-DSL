@@ -1,0 +1,5 @@
+# @description _INST_INDEX 对不存在的类别提示索引越界和计数为 0。
+# @instance PERSON 0 0 10 10 0.80
+# @expect runtime_error "out of range for class 'MISSING'"
+INST item = _INST_INDEX("missing", 1)
+EXPORT item.id AS value

@@ -1,0 +1,13 @@
+# @description 不同管道位置的 EXPORT 读取各自执行点的值，早先导出不会随后续管道变化。
+# @instance A 0 0 10 10 0.90
+# @instance A 0 0 10 10 0.20
+# @expect export_num early_count 1
+# @expect export_num current_count 0
+RULE FILTER "A" {
+	self.conf > 0.5
+}
+EXPORT "A".count AS early_count
+RULE FILTER "A" {
+	FALSE
+}
+EXPORT "A".count AS current_count

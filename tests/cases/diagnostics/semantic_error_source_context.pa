@@ -1,0 +1,9 @@
+NUM threshold = missing
+# @expect compile_error semantic
+# @expect compile_line 1
+# @expect compile_column 17
+# @expect compile_source_line "NUM threshold = missing"
+# @expect compile_what_contains "PostAnvil semantic error at line 1, column 17"
+# @expect compile_what_contains "|                 ^"
+# @expect compile_message_contains "Undefined variable: MISSING"
+# @description 语义错误同样补全源码行和列，结构化 message 与完整 what 都可检查。

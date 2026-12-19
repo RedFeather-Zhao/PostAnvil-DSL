@@ -1,0 +1,12 @@
+# @description SORT ALL_INST 只重排内置类别的 ID 视图，普通类别顺序保持不变。
+# @instance A 0 0 10 10 0.50
+# @instance A 0 0 30 30 0.50
+# @add_to OTHER 1
+# @add_to OTHER 2
+# @expect ids ALL_INST 2 1
+# @expect ids A 1 2
+# @expect ids OTHER 1 2
+# @expect inst_count 2
+RULE SORT ALL_INST {
+	self.area DESC
+}

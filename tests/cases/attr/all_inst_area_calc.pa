@@ -1,0 +1,8 @@
+# @description ATTR ALL_INST 为每个传入实例计算同一动态属性，不受所属普通类别影响。
+# @instance CAT 0 0 10 20 0.50
+# @instance DOG 0 0 30 40 0.50
+# @expect inst_num CAT 1 AREA_CALC 200
+# @expect inst_num DOG 1 AREA_CALC 1200
+RULE ATTR ALL_INST {
+	self.area_calc = self.w * self.h
+}

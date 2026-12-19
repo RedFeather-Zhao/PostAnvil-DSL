@@ -1,0 +1,10 @@
+# @description 函数参数遮蔽同名全局变量，参数赋值只影响本次函数调用。
+# @expect export_num parameter_result 11
+# @expect export_num global_value 5
+NUM value = 5
+RULE FUNC bump(value: NUM) -> NUM {
+	value = value + 1
+	RETURN value
+}
+EXPORT bump(10) AS parameter_result
+EXPORT value AS global_value

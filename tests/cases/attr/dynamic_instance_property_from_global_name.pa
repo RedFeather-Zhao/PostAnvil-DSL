@@ -1,0 +1,9 @@
+# @description ATTR 内可用 self.(name) 读取由运行时字符串指定的动态属性。
+# @instance PERSON 0 0 10 10 0.80
+# @expect by_id_num 1 SCORE 80
+# @expect by_id_num 1 COPY 80
+STR key = "score"
+RULE ATTR "person" {
+	self.score = self.conf * 100
+	self.copy = self.(key)
+}

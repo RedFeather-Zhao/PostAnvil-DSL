@@ -1,0 +1,14 @@
+# @description 一条 IMPORT 可声明多个宿主变量，别名和不同标量类型一并生效。
+# @instance PERSON 0 0 10 10 0.90
+# @instance PERSON 0 0 10 10 0.40
+# @import NUM MIN_CONF 0.50
+# @import BOOL ENABLED true
+# @import STR TARGET "person"
+# @expect count PERSON 1
+# @expect export_num kept 1
+IMPORT NUM min_conf, BOOL enabled, STR target_name AS target
+RULE FILTER target {
+	enabled == TRUE
+	self.conf >= min_conf
+}
+EXPORT target.count AS kept

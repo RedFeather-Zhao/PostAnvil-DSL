@@ -1,0 +1,12 @@
+# @description 逗号临时类别组按书写顺序分别排序，互不改变其他类别和共享实例。
+# @instance A 0 0 10 10 0.50
+# @instance A 0 0 30 30 0.50
+# @instance B 0 0 20 20 0.50
+# @instance B 0 0 40 40 0.50
+# @add_to B 1
+# @expect ids B 4 3 1
+# @expect ids A 2 1
+# @expect ids ALL_INST 1 2 3 4
+RULE SORT "b", "a" {
+	self.area DESC
+}

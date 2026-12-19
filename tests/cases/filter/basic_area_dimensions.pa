@@ -1,0 +1,12 @@
+# @description 多行 FILTER 条件自动按 AND 连接，覆盖宽度、高度和面积。
+# @expect count B 1
+# @expect ids B 3
+RULE FILTER @ALL_CLASS {
+	self.w > 10
+	self.h > 10
+	self.area > 200
+}
+# @instance B 0 0 5 50 0.50
+# @instance B 0 0 50 5 0.50
+# @instance B 0 0 15 15 0.50
+# @instance B 0 0 10 15 0.50

@@ -1,0 +1,33 @@
+# @description 覆盖数学、取整、对数、限幅和所有检测框数学内置函数。
+# @instance BOX 0 0 10 10 0.90
+# @instance BOX 5 0 20 10 0.80
+# @instance BOX 2 2 2 2 0.70
+# @expect class_num BOX MATH 23
+# @expect class_num BOX ROUNDING 5
+# @expect class_num BOX LOGS 3
+# @expect class_num BOX CLAMPED 10
+# @expect class_num BOX INTERSECTION 50
+# @expect class_num BOX IOU 0.2
+# @expect class_num BOX IOF 0.5
+# @expect class_num BOX IOS 0.25
+# @expect class_num BOX DISTANCE 10
+# @expect class_bool BOX OVERLAPPING true
+# @expect class_bool BOX CONTAINED true
+# @expect class_bool BOX NEARBY true
+INST first = _INST_INDEX("box", 1)
+INST second = _INST_ID(2)
+INST inner = _INST_ID(3)
+RULE ATTR "box" {
+	"box".math = _SQRT(9) + _ABS(-2) + _POW(2, 3) + _MIN(4, 5) + _MAX(6, 5)
+	"box".rounding = _FLOOR(1.9) + _CEIL(1.1) + _ROUND(1.5)
+	"box".logs = _LOG(1) + _EXP(0) + _LOG10(100)
+	"box".clamped = _CLAMP(12, 0, 10)
+	"box".intersection = _INTER_AREA(first, second)
+	"box".iou = _IOU(first, second)
+	"box".iof = _IOF(first, second)
+	"box".ios = _IOS(first, second)
+	"box".distance = _DISTANCE(first, second)
+	"box".overlapping = _OVERLAPS(first, second)
+	"box".contained = _CONTAINS(inner, first)
+	"box".nearby = _NEARBY(first, second, 10)
+}

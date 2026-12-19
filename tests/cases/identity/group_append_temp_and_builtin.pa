@@ -1,0 +1,13 @@
+# @description GROUP 对多个源类别按 ID 去重；APPEND 可从 ALL_INST 收集全部实例。
+# @instance PERSON 0 0 10 10 0.90
+# @instance CAR 0 0 10 10 0.80
+# @add_to CAR 1
+# @instance - 0 0 10 10 0.70
+# @expect count VISIBLE 2
+# @expect ids VISIBLE 1 2
+# @expect count EVERYTHING 3
+# @expect ids EVERYTHING 1 2 3
+# @expect count ALL_INST 3
+# @expect inst_count 3
+RULE GROUP "VISIBLE" FROM "person", "car" {}
+RULE APPEND "EVERYTHING" FROM ALL_INST {}

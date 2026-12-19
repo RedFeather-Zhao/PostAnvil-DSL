@@ -1,0 +1,4 @@
+# @description 类别 count 之外的未知属性必须报错，不存在类别读取动态属性同样报错。
+# @instance A 0 0 10 10 0.80
+# @expect runtime_error "Unknown property 'AVG' for class 'A'"
+EXPORT "a".avg AS average

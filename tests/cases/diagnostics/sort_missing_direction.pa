@@ -1,0 +1,5 @@
+RULE SORT "A" {
+	self.conf
+}
+# @expect compile_error syntax
+# @description 每个 SORT 排序键必须显式写 ASC 或 DESC。

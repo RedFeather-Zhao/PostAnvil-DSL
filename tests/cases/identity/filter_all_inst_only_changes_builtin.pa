@@ -1,0 +1,11 @@
+# @description FILTER ALL_INST 只改变内置类别成员，不删除实例也不改普通类别。
+# @instance PERSON 0 0 10 10 0.90
+# @instance PERSON 0 0 10 10 0.40
+# @expect inst_count 2
+# @expect count PERSON 2
+# @expect ids PERSON 1 2
+# @expect count ALL_INST 1
+# @expect ids ALL_INST 1
+RULE FILTER ALL_INST {
+	self.conf >= 0.5
+}

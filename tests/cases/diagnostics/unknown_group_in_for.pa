@@ -1,0 +1,9 @@
+RULE FUNC f() -> NUM {
+	FOR cls IN @UNKNOWN {
+		RETURN 1
+	}
+	RETURN 0
+}
+# @expect compile_error semantic
+# @expect compile_what_contains "@UNKNOWN"
+# @description 函数内 FOR 使用未知 @ 类别组时在编译期报告可用组名。

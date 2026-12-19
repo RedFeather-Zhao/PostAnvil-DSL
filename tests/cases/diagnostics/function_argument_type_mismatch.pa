@@ -1,0 +1,7 @@
+RULE FUNC f(x: NUM) -> NUM {
+	RETURN x
+}
+EXPORT f("wrong") AS value
+# @expect compile_error semantic
+# @expect compile_what_contains "argument 1 expects NUM, got STR"
+# @description 函数调用的实参类型必须与形参声明兼容。

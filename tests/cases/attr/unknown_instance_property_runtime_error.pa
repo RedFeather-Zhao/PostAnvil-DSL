@@ -1,0 +1,6 @@
+# @description 读取不存在的实例动态属性在运行期报错，而不是静默变为 0。
+# @instance A 0 0 10 10 0.80
+# @expect runtime_error "Property 'MISSING' not found in instance"
+RULE ATTR "A" {
+	self.result = self.missing
+}

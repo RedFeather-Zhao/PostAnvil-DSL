@@ -1,0 +1,6 @@
+RULE FUNC _ABS(x: NUM) -> NUM {
+	RETURN x
+}
+# @expect compile_error semantic
+# @expect compile_what_contains "reserved built-in function"
+# @description 内置函数名是保留名称，用户函数不能覆盖它们。

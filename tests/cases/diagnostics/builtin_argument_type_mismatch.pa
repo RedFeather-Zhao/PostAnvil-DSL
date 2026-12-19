@@ -1,0 +1,4 @@
+EXPORT _SQRT("nine") AS value
+# @expect compile_error semantic
+# @expect compile_what_contains "argument 1 expects NUM, got STR"
+# @description 内置函数同样在编译期校验参数类型。

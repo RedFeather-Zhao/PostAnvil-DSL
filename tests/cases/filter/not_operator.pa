@@ -1,0 +1,9 @@
+# @description NOT 对比较表达式取逻辑反值。
+# @instance G 0 0 10 10 0.20
+# @instance G 0 0 10 10 0.50
+# @instance G 0 0 10 10 0.80
+# @expect count G 2
+# @expect ids G 2 3
+RULE FILTER "g" {
+	NOT self.conf < 0.3
+}

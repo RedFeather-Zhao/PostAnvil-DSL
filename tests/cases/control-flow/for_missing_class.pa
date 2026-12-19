@@ -1,0 +1,16 @@
+# @description 不存在的类别在 FOR 中视为空集合，count 为 0，循环不执行。
+# @expect class_num CAR AVG_CONF 0
+RULE FUNC safe_avg(cls: STR) -> NUM {
+	NUM total = 0
+	FOR obj IN cls {
+		total = total + obj.conf
+	}
+	IF cls.count == 0 {
+		RETURN 0
+	} ELSE {
+		RETURN total / cls.count
+	}
+}
+RULE ATTR "car" {
+	"car".avg_conf = safe_avg("car")
+}

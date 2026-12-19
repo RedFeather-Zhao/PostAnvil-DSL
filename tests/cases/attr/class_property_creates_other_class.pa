@@ -1,0 +1,9 @@
+# @description ATTR 的一条类别属性赋值可以创建另一个空类别并设置该类别动态属性。
+# @instance PERSON 0 0 10 10 0.80
+# @expect class_exists SUMMARY true
+# @expect class_num SUMMARY VALUE 42
+# @expect count SUMMARY 0
+# @expect count PERSON 1
+RULE ATTR "person" {
+	"summary".value = 42
+}

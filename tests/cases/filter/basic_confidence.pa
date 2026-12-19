@@ -1,0 +1,12 @@
+# @description FILTER @ALL_CLASS 对每个普通类别应用同一个条件，续行符连接 OR。
+# @instance A 0 0 10 10 0.90
+# @instance A 0 0 10 10 0.60
+# @instance A 0 0 10 10 0.40
+# @instance A 0 0 10 10 0.20
+# @expect count A 2
+# @expect ids A 1 2
+# @expect count ALL_INST 4
+RULE FILTER @ALL_CLASS {
+	self.conf > 0.5 \
+		OR self.conf > 0.5
+}

@@ -1,0 +1,4 @@
+# @description 读取不存在类别的非 count 属性会产生运行时错误；count 才是 0。
+# @instance A 0 0 10 10 0.80
+# @expect runtime_error "Class 'MISSING' not found in scene"
+EXPORT "missing".average AS average

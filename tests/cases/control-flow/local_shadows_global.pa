@@ -1,0 +1,16 @@
+# @description 局部声明遮蔽全局变量；内层赋值更新该局部；函数结束后局部不泄漏到宿主。
+# @expect export_num local_result 33
+# @expect export_num global_value 5
+# @expect no_import ONLY_LOCAL
+NUM value = 5
+RULE FUNC compute() -> NUM {
+	NUM value = 10
+	IF TRUE {
+		value = value + 1
+	}
+	NUM only_local = 20
+	only_local = only_local + 2
+	RETURN value + only_local
+}
+EXPORT compute() AS local_result
+EXPORT value AS global_value

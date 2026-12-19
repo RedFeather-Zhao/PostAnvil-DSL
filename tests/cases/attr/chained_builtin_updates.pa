@@ -1,0 +1,12 @@
+# @description 同一 ATTR 中的多条实例赋值按书写顺序执行，后一条可看到前一条更新后的内置值。
+# @instance BOX 10 20 10 10 0.50
+# @expect by_id_num 1 W 15
+# @expect by_id_num 1 X1 15
+# @expect by_id_num 1 X2 30
+# @expect by_id_num 1 AREA 150
+# @expect by_id_num 1 CONF 1
+RULE ATTR "box" {
+	self.w = self.w + 5
+	self.x1 = self.w
+	self.conf = self.conf * 2
+}

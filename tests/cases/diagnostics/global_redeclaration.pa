@@ -1,0 +1,6 @@
+NUM x = 1
+NUM x = 2
+EXPORT x AS value
+# @expect compile_error semantic
+# @expect compile_what_contains "already declared"
+# @description 同一全局变量不能被类型化声明两次。

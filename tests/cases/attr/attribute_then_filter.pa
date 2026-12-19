@@ -1,0 +1,12 @@
+# @description ATTR 计算出的动态属性可在后续 FILTER 中作为普通数值读取。
+# @instance PERSON 0 0 20 30 0.90
+# @instance PERSON 0 0 10 10 0.50
+# @instance PERSON 0 0 1 1 0.90
+# @expect count PERSON 2
+# @expect ids PERSON 1 2
+RULE ATTR "person" {
+	self.density = self.conf / (self.w * self.h)
+}
+RULE FILTER "person" {
+	self.density < 0.5
+}

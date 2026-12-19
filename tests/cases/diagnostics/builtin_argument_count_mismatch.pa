@@ -1,0 +1,4 @@
+EXPORT _ABS(1, 2) AS value
+# @expect compile_error semantic
+# @expect compile_what_contains "expects 1 arguments, got 2"
+# @description 内置函数同样在编译期校验参数数量。

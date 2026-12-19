@@ -1,0 +1,3 @@
+# @description 顶层没有当前实例上下文时求值 self 必须抛出 PARuntimeError。
+# @expect runtime_error "SELF is unavailable outside an instance context"
+EXPORT self AS value

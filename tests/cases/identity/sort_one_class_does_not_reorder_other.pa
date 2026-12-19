@@ -1,0 +1,11 @@
+# @description SORT 只重排目标类别的 ID 列表；共享同一实例的其他类别保持自己的顺序。
+# @instance PERSON 0 0 10 10 0.50
+# @instance PERSON 0 0 30 30 0.40
+# @add_to OTHER 1
+# @add_to OTHER 2
+# @expect ids PERSON 2 1
+# @expect ids OTHER 1 2
+# @expect inst_count 2
+RULE SORT "person" {
+	self.area DESC
+}

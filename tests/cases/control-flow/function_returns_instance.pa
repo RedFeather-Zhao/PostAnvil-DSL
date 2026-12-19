@@ -1,0 +1,17 @@
+# @description 函数可以返回带类别上下文的 INST；顶层 INST 变量可参与后续规则和属性读取。
+# @instance PERSON 0 0 10 10 0.75
+# @instance PERSON 0 0 10 10 0.50
+RULE FUNC first_inst(cls: STR) -> INST {
+	FOR obj IN cls {
+		INST selected = obj
+		RETURN selected
+	}
+	RETURN self
+}
+INST anchor = first_inst("person")
+RULE FILTER "person" {
+	self.conf >= anchor.conf
+}
+# @expect count PERSON 1
+# @expect ids PERSON 1
+# @expect by_id_num 1 CONF 0.75

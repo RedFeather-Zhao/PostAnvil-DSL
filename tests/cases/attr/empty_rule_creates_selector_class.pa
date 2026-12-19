@@ -1,0 +1,6 @@
+# @description 没有属性赋值时，ATTR 仍会为显式目标选择器创建空类别。
+# @expect class_exists OPTIONAL true
+# @expect count OPTIONAL 0
+# @expect inst_count 0
+RULE ATTR "optional" {
+}
