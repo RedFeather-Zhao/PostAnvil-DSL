@@ -1,0 +1,17 @@
+# @description 实例内置属性在编译期具有确定的 NUM/STR 类型，可直接进入静态类型检查。
+# @instance PERSON 10 20 30 40 0.80
+# @expect inst_num PERSON 1 AREA_PLUS_ONE 1201
+# @expect inst_num PERSON 1 ABS_CONF 0.8
+# @expect inst_str PERSON 1 LABEL "PERSON!"
+# @expect inst_num PERSON 1 ID_COPY 1
+# @expect inst_num PERSON 1 INDEX_COPY 1
+RULE FUNC positive(value: NUM) -> NUM {
+	RETURN _ABS(value)
+}
+RULE ATTR "PERSON" {
+	self.area_plus_one = self.area + 1
+	self.abs_conf = positive(self.conf)
+	self.label = self.cls + "!"
+	self.id_copy = self.id
+	self.index_copy = self.index
+}

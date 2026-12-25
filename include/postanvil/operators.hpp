@@ -19,6 +19,7 @@
 
 #include "type.hpp"
 #include "scene.hpp"
+#include "runtime_check.hpp"
 
 
 namespace postanvil {
@@ -572,6 +573,10 @@ struct VarDefOperator : SceneOperator {
 
 	void apply(EvaluationContext& ctx) const override {
 		Val val = initializer(ctx);
+		detail::require_runtime_type(
+			val,
+			var_type,
+			std::format("Global variable '{}'", var_name));
 		ctx.scene.io_set(var_name, std::move(val));
 	}
 };
@@ -593,9 +598,10 @@ struct ImportOperator : SceneOperator {
 			throw PARuntimeError("Imported variable '" + local_name + "' not provided by host");
 		}
 		const auto& val = ctx.scene.io_value(local_name);
-		if (!type_strict_equal(val.type(), var_type)) {
-			throw PARuntimeError("Imported variable '" + local_name + "' type mismatch");
-		}
+		detail::require_runtime_type(
+			val,
+			var_type,
+			std::format("Imported variable '{}'", local_name));
 	}
 };
 

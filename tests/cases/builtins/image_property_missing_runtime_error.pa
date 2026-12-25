@@ -1,3 +1,0 @@
-# @description 读取不存在的图像属性时报告具体属性名。
-# @expect runtime_error "Unknown image property 'DEPTH'"
-EXPORT img.depth AS value

@@ -1,0 +1,19 @@
+# @description 类别 COUNT、图像属性以及已声明 STR/INST 对象的属性在编译期类型已知。
+# @image 20 10 demo.jpg
+# @instance PERSON 0 0 2 2 0.80
+# @expect export_num class_count 2
+# @expect export_num variable_class_count 1
+# @expect export_num inst_metric 2.8
+# @expect export_num image_measure 200
+# @expect export_str image_path "demo.jpg"
+INST item = _INST_INDEX("PERSON", 1)
+STR cls = "person"
+NUM class_count = "person".count + 1
+NUM variable_class_count = cls.count
+NUM inst_metric = item.w + item.conf
+NUM image_measure = img.w * img.h
+EXPORT class_count AS class_count
+EXPORT variable_class_count AS variable_class_count
+EXPORT inst_metric AS inst_metric
+EXPORT image_measure AS image_measure
+EXPORT img.path AS image_path

@@ -1,0 +1,14 @@
+# @description 静态类型为 ANY 的动态属性在实际类型匹配时可通过具体类型参数与返回契约。
+# @instance PERSON 0 0 10 10 0.80
+# @expect inst_num PERSON 1 DOUBLED 1.6
+# @expect inst_str PERSON 1 COPIED_CLS "PERSON"
+RULE FUNC doubled(value: NUM) -> NUM {
+	RETURN value * 2
+}
+RULE FUNC copy_name(value: STR) -> STR {
+	RETURN value
+}
+RULE ATTR "PERSON" {
+	self.doubled = doubled(self.("conf"))
+	self.copied_cls = copy_name(self.("cls"))
+}

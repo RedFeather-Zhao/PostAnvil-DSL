@@ -1,0 +1,9 @@
+# @description 静态类型为 ANY 的实际值不满足具体参数类型时，在调用边界抛 PARuntimeError。
+# @instance PERSON 0 0 10 10 0.80
+# @expect runtime_error "Argument 1 of function 'NEED_NUM' type mismatch: expected NUM, got STR"
+RULE FUNC need_num(value: NUM) -> NUM {
+	RETURN value
+}
+RULE ATTR "PERSON" {
+	self.bad = need_num(self.("cls"))
+}

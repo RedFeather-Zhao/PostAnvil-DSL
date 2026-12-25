@@ -43,4 +43,67 @@ assert result.all_inst_count == 2
 assert result.inst_count == 2
 assert result.io_export("selected_anchor") == anchor
 assert result.inst_prop(result.cls_inst_at("person", 1), "cls") == "PERSON"
+
+# IMPORT ANY is a dynamic contract: the host value is accepted and keeps its
+# concrete runtime type.
+any_scene = postanvil.Scene(postanvil.Image(20, 20))
+any_scene.io_import("VALUE", 2.5)
+any_result = postanvil.compile("""
+IMPORT ANY value
+EXPORT value AS echoed
+""").evaluate(any_scene)
+assert any_result.io_export("echoed") == 2.5
+
+# Built-in properties have static types: using NUM self.conf as a condition
+# must fail while compiling, before any Scene is evaluated.
+try:
+    postanvil.compile("""
+RULE FILTER @ALL_CLASS {
+    self.conf
+}
+""")
+except postanvil.PACompileError as error:
+    assert error.kind == postanvil.CompileErrorKind.SEMANTIC
+    assert "got NUM" in str(error)
+else:
+    raise AssertionError("NUM self.conf must be rejected at compile time")
+
+# A concrete declaration is enforced at runtime when fed a static ANY value.
+# Python must receive the native PARuntimeError, not a binding crash.
+typed_return = postanvil.compile("""
+RULE FUNC bad(value: ANY) -> NUM {
+    RETURN value
+}
+EXPORT bad("oops") AS value
+""")
+try:
+    typed_return.evaluate(any_scene)
+except postanvil.PARuntimeError as error:
+    assert "Return value of function 'BAD'" in str(error)
+    assert "expected NUM, got STR" in str(error)
+else:
+    raise AssertionError("Typed return contract must reject a STR actual value")
+
+# BOOL contexts accept an ANY value only when its runtime type is BOOL.
+strict_bool = postanvil.compile("""
+RULE FUNC identity(value: ANY) -> ANY {
+    RETURN value
+}
+RULE FILTER "person" {
+    identity(self.conf)
+}
+""")
+strict_scene = postanvil.Scene(postanvil.Image(20, 20))
+strict_scene.cls_add_inst(
+    "person",
+    strict_scene.inst_add(postanvil.Instance(0, 0, 10, 10, 0.8)),
+)
+try:
+    strict_bool.evaluate(strict_scene)
+except postanvil.PARuntimeError as error:
+    assert "Bool expression type mismatch" in str(error)
+    assert "expected BOOL, got NUM" in str(error)
+else:
+    raise AssertionError("ANY must not bypass BOOL checking with a NUM value")
+
 print(f"PostAnvil {postanvil.__version__}: Python smoke test passed")

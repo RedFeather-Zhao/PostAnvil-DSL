@@ -1,0 +1,6 @@
+# @instance P 0 0 10 10 0.80
+INST item = _INST_INDEX("P", 1)
+NUM score = item.cls
+# @description 已声明 INST 的对象变量访问内置 CLS 属性时，编译期推导为 STR 并拒绝赋给 NUM。
+# @expect compile_error semantic
+# @expect compile_what_contains "Global variable 'SCORE' declared as NUM but initialized with STR"

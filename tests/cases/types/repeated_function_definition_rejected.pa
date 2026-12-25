@@ -1,0 +1,9 @@
+# @description 同名用户函数不能重复定义，避免调用点编译期契约被后一个函数体覆盖。
+RULE FUNC same() -> NUM {
+	RETURN 1
+}
+RULE FUNC same() -> NUM {
+	RETURN 2
+}
+# @expect compile_error semantic
+# @expect compile_what_contains "already declared"

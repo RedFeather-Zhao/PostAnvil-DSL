@@ -1,0 +1,10 @@
+# @instance P 0 0 10 10 0.80
+RULE FUNC need_num(value: NUM) -> NUM {
+	RETURN value
+}
+RULE ATTR "P" {
+	self.bad = need_num(self.cls)
+}
+# @description self.cls 的编译期类型为 STR，传给具体 NUM 用户函数参数时在编译期报错。
+# @expect compile_error semantic
+# @expect compile_what_contains "Function 'NEED_NUM' argument 1 expects NUM, got STR"

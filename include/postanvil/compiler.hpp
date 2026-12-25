@@ -22,6 +22,7 @@
 #include "program.hpp"
 #include "expr_compiler.hpp"
 #include "builtins.hpp"
+#include "runtime_check.hpp"
 
 namespace postanvil {
 
@@ -358,9 +359,13 @@ private: // Listener 回调实现
 		m_current_func = std::make_unique<FuncOperator>();
 		m_current_func->name = utils::get_upper_text(ctx->name);
 		if (auto it = m_program.functions.find(m_current_func->name);
-			it != m_program.functions.end() && it->second.is_builtin) {
+			it != m_program.functions.end()) {
+			if (it->second.is_builtin) {
+				report_semantic_error(std::format(
+					"Function '{}' is a reserved built-in function", m_current_func->name), ctx);
+			}
 			report_semantic_error(std::format(
-				"Function '{}' is a reserved built-in function", m_current_func->name), ctx);
+				"Function '{}' already declared", m_current_func->name), ctx);
 		}
 
 		// 解析返回类型
@@ -450,8 +455,12 @@ private: // Listener 回调实现
 		}
 		m_type_scope.set_local(name, declared);
 
-		return [name, func = std::move(typed.func)](EvaluationContext& ctx) {
+		return [name, declared, func = std::move(typed.func)](EvaluationContext& ctx) {
 			Val val = func(ctx);
+			detail::require_runtime_type(
+				val,
+				declared,
+				std::format("Local variable '{}'", name));
 			ctx.define_var(name, std::move(val));
 		};
 	}
@@ -477,8 +486,12 @@ private: // Listener 回调实现
 		}
 		// 赋值并不改变变量类型
 
-		return [name, func = std::move(typed.func)](EvaluationContext& ctx) {
+		return [name, existing, func = std::move(typed.func)](EvaluationContext& ctx) {
 			Val val = func(ctx);
+			detail::require_runtime_type(
+				val,
+				existing,
+				std::format("Variable '{}'", name));
 			ctx.set_var(name, val);
 		};
 	}

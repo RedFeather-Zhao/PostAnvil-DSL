@@ -1,0 +1,6 @@
+# @description 内置函数参数声明为具体类型时，静态 ANY 的实际类型不匹配会在调用边界报错。
+# @instance P 0 0 10 10 0.80
+# @expect runtime_error "Argument 1 of function '_ABS' type mismatch: expected NUM, got STR"
+RULE ATTR "P" {
+	self.bad = _ABS(self.("cls"))
+}

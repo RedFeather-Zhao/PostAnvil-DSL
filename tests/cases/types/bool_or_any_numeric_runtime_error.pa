@@ -1,0 +1,6 @@
+# @description OR 的操作数必须实际为 BOOL；ANY 数值不能借隐式转换绕过检查。
+# @expect runtime_error "OR operand type mismatch: expected BOOL, got NUM"
+RULE FUNC either(a: ANY, b: ANY) -> BOOL {
+	RETURN a OR b
+}
+EXPORT either(FALSE, 1) AS result

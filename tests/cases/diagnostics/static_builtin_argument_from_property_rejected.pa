@@ -1,0 +1,7 @@
+# @instance P 0 0 10 10 0.80
+RULE ATTR "P" {
+	self.bad = _ABS(self.cls)
+}
+# @description self.cls 的编译期类型为 STR，传给 _ABS 的 NUM 参数时在编译期报错。
+# @expect compile_error semantic
+# @expect compile_what_contains "Function '_ABS' argument 1 expects NUM, got STR"

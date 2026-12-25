@@ -1,0 +1,4 @@
+EXPORT img.depth AS value
+# @description 静态图像属性名不在内置目录中时在编译期报告具体属性名。
+# @expect compile_error semantic
+# @expect compile_message_contains "Unknown image property 'DEPTH'"

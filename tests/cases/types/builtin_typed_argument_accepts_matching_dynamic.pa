@@ -1,0 +1,6 @@
+# @description 内置函数的具体类型参数接收静态 ANY、实际类型匹配的动态属性值。
+# @instance P 0 0 10 10 0.80
+# @expect inst_num P 1 ABS_CONF 0.8
+RULE ATTR "P" {
+	self.abs_conf = _ABS(self.("conf"))
+}

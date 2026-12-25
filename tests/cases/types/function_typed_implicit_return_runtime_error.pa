@@ -1,0 +1,6 @@
+# @description 具体返回类型的检查同样覆盖函数末尾表达式形成的隐式 RETURN。
+# @expect runtime_error "Return value of function 'BAD' type mismatch: expected NUM, got STR"
+RULE FUNC bad(value: ANY) -> NUM {
+	value
+}
+EXPORT bad("oops") AS result

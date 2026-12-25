@@ -1,0 +1,5 @@
+STR cls = "person"
+STR wrong = cls.count
+# @description 已声明 STR 的类别变量访问 COUNT 属性时，编译期推导为 NUM 并拒绝赋给 STR。
+# @expect compile_error semantic
+# @expect compile_what_contains "Global variable 'WRONG' declared as STR but initialized with NUM"

@@ -1,0 +1,9 @@
+# @description 经 ANY 函数通道返回的 NUM 仍不能作为 FILTER 条件；已知的 self.conf 已被编译期拒绝。
+# @instance P 0 0 10 10 0.80
+# @expect runtime_error "Bool expression type mismatch: expected BOOL, got NUM"
+RULE FUNC wrap(value: ANY) -> ANY {
+	RETURN value
+}
+RULE FILTER "P" {
+	wrap(self.conf)
+}

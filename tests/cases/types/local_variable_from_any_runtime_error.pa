@@ -1,0 +1,7 @@
+# @description 静态类型为 ANY 的值赋给具体类型的局部变量时，初始化必须检查实际类型。
+# @expect runtime_error "Local variable 'N' type mismatch: expected NUM, got STR"
+RULE FUNC bad(value: ANY) -> NUM {
+	NUM n = value
+	RETURN n
+}
+EXPORT bad("oops") AS value
