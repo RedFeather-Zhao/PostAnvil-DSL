@@ -147,13 +147,15 @@ public:
 	 */
 	[[nodiscard]]
 	Val img_prop(std::string_view prop) const {
-		if (prop == "W")		{ return m_img.width; }
-		if (prop == "H")		{ return m_img.height; }
-		if (prop == "PATH")	{ return m_img.path; }
-		if (prop == "AREA")	{ return m_img.area(); }
-		if (prop == "ASPECT")	{ return m_img.aspect(); }
+		std::string normalized_prop;
+		const auto prop_key = utils::to_upper_if_needed(prop, normalized_prop);
+		if (prop_key == "W")		{ return m_img.width; }
+		if (prop_key == "H")		{ return m_img.height; }
+		if (prop_key == "PATH")	{ return m_img.path; }
+		if (prop_key == "AREA")	{ return m_img.area(); }
+		if (prop_key == "ASPECT")	{ return m_img.aspect(); }
 
-		throw PARuntimeError(std::format("Unknown image property '{}'", prop));
+		throw PARuntimeError(std::format("Unknown image property '{}'", prop_key));
 	}
 
 	// ===================== Instances =====================
@@ -263,35 +265,37 @@ public:
 	 */
 	[[nodiscard]]
 	Val inst_prop(const InstanceHandle& handle, std::string_view prop) const {
+		std::string normalized_prop;
+		const auto prop_key = utils::to_upper_if_needed(prop, normalized_prop);
 		const auto& self = inst_at(handle.id);
 
-		if (prop == "CONF")		{ return self.conf(); }
-		if (prop == "CLS")		{ return cls_from_handle(handle)->first; }
-		if (prop == "ID")		{ return static_cast<double>(handle.id); }
-		if (prop == "INDEX")	{ return static_cast<double>(cls_inst_index(handle)); }
+		if (prop_key == "CONF")		{ return self.conf(); }
+		if (prop_key == "CLS")		{ return cls_from_handle(handle)->first; }
+		if (prop_key == "ID")		{ return static_cast<double>(handle.id); }
+		if (prop_key == "INDEX")	{ return static_cast<double>(cls_inst_index(handle)); }
 
-		if (prop == "W")		{ return self.w(); }
-		if (prop == "H")		{ return self.h(); }
-		if (prop == "X1")		{ return self.x1(); }
-		if (prop == "Y1")		{ return self.y1(); }
-		if (prop == "X2")		{ return self.x2(); }
-		if (prop == "Y2")		{ return self.y2(); }
-		if (prop == "CX")		{ return self.cx(); }
-		if (prop == "CY")		{ return self.cy(); }
-		if (prop == "AREA")	{ return self.area(); }
-		if (prop == "ASPECT")	{ return self.aspect(); }
+		if (prop_key == "W")		{ return self.w(); }
+		if (prop_key == "H")		{ return self.h(); }
+		if (prop_key == "X1")		{ return self.x1(); }
+		if (prop_key == "Y1")		{ return self.y1(); }
+		if (prop_key == "X2")		{ return self.x2(); }
+		if (prop_key == "Y2")		{ return self.y2(); }
+		if (prop_key == "CX")		{ return self.cx(); }
+		if (prop_key == "CY")		{ return self.cy(); }
+		if (prop_key == "AREA")	{ return self.area(); }
+		if (prop_key == "ASPECT")	{ return self.aspect(); }
 
-		if (prop == "WN")		{ return self.wn(m_img.width); }
-		if (prop == "HN")		{ return self.hn(m_img.height); }
-		if (prop == "X1N")		{ return self.x1n(m_img.width); }
-		if (prop == "X2N")		{ return self.x2n(m_img.width); }
-		if (prop == "Y1N")		{ return self.y1n(m_img.height); }
-		if (prop == "Y2N")		{ return self.y2n(m_img.height); }
-		if (prop == "CXN")		{ return self.cxn(m_img.width); }
-		if (prop == "CYN")		{ return self.cyn(m_img.height); }
-		if (prop == "AREAN")	{ return self.arean(m_img.width, m_img.height); }
+		if (prop_key == "WN")		{ return self.wn(m_img.width); }
+		if (prop_key == "HN")		{ return self.hn(m_img.height); }
+		if (prop_key == "X1N")		{ return self.x1n(m_img.width); }
+		if (prop_key == "X2N")		{ return self.x2n(m_img.width); }
+		if (prop_key == "Y1N")		{ return self.y1n(m_img.height); }
+		if (prop_key == "Y2N")		{ return self.y2n(m_img.height); }
+		if (prop_key == "CXN")		{ return self.cxn(m_img.width); }
+		if (prop_key == "CYN")		{ return self.cyn(m_img.height); }
+		if (prop_key == "AREAN")	{ return self.arean(m_img.width, m_img.height); }
 
-		return self.get_prop(std::string(prop));
+		return self.get_prop(std::string(prop_key));
 	}
 
 	/**
@@ -470,9 +474,11 @@ public:
 	 */
 	[[nodiscard]]
 	Val cls_prop(std::string_view cls_name, std::string_view prop) const {
+		std::string normalized_prop;
+		const auto prop_key = utils::to_upper_if_needed(prop, normalized_prop);
 		const auto cls_it = cls_find(cls_name);
 
-		if (prop == "COUNT") {
+		if (prop_key == "COUNT") {
 			return static_cast<double>(
 				cls_it == m_cls_insts.end() ? 0 : cls_it->second.size());
 		}
@@ -482,24 +488,26 @@ public:
 
 		if (const auto props_it = m_cls_props.find(cls_it->first);
 			props_it != m_cls_props.end()) {
-			if (const auto prop_it = props_it->second.find(prop);
+			if (const auto prop_it = props_it->second.find(prop_key);
 				prop_it != props_it->second.end()) {
 				return prop_it->second;
 			}
 		}
 
 		throw PARuntimeError(std::format(
-			"Unknown property '{}' for class '{}'", prop, cls_it->first));
+			"Unknown property '{}' for class '{}'", prop_key, cls_it->first));
 	}
 
 	/**
 	 * @brief 设置类别属性，不存在类别会同步创建
 	 */
 	void cls_set_prop(std::string_view cls_name, std::string_view prop, Val value) {
+		std::string normalized_prop;
+		const auto prop_key = utils::to_upper_if_needed(prop, normalized_prop);
 		auto normalized = cls_normalize(cls_name);
 		m_cls_insts.try_emplace(normalized);
 		m_cls_props[std::move(normalized)].insert_or_assign(
-			std::string(prop), std::move(value));
+			std::string(prop_key), std::move(value));
 	}
 
 	// ===================== Host IO =====================

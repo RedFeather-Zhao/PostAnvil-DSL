@@ -1,6 +1,6 @@
 ﻿cmake_minimum_required(VERSION 3.25)
 
-project(PostAnvil VERSION 0.8.4 LANGUAGES CXX)
+project(PostAnvil VERSION 0.8.5 LANGUAGES CXX)
 
 include(CMakePackageConfigHelpers)      # 用于生成库的 CMake 导入配置文件
 include(GNUInstallDirs)                 # 统一跨平台安装目录规范

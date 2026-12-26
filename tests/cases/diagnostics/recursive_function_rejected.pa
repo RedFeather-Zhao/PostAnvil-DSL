@@ -1,0 +1,10 @@
+# @description 当前不支持递归；函数体不能直接调用正在编译的自身。
+RULE FUNC factorial(n: NUM) -> NUM {
+	IF n <= 1 {
+		RETURN 1
+	}
+	RETURN n * factorial(n - 1)
+}
+# @expect compile_error semantic
+# @expect compile_line 6
+# @expect compile_what_contains "Recursive call to function 'FACTORIAL' is not supported"

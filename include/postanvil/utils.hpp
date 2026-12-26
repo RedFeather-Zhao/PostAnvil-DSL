@@ -8,7 +8,9 @@
  */
 #pragma once
 
+#include <cctype>
 #include <string>
+#include <string_view>
 
 namespace postanvil::utils {
 
@@ -20,6 +22,34 @@ inline void to_upper_inplace(std::string& s) {
 	for (auto& ch : s) {
 		ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
 	}
+}
+
+/**
+ * @brief 检查字符串是否含有 ASCII 小写字母
+ */
+[[nodiscard]]
+inline bool has_lowercase(std::string_view s) noexcept {
+	for (const char ch : s) {
+		if (ch >= 'a' && ch <= 'z') {
+			return true;
+		}
+	}
+	return false;
+}
+
+/**
+ * @brief 仅在需要时分配并返回大写字符串视图
+ * @param s 输入字符串
+ * @param storage 输入含小写时承接大写副本，必须比返回值存活更久
+ */
+[[nodiscard]]
+inline std::string_view to_upper_if_needed(std::string_view s, std::string& storage) {
+	if (!has_lowercase(s)) {
+		return s;
+	}
+	storage.assign(s);
+	to_upper_inplace(storage);
+	return storage;
 }
 
 template <typename T>

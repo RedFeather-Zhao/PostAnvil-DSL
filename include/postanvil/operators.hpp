@@ -44,6 +44,7 @@ struct FunctionInfo {
 	Type						ret_type;				//< 返回类型
 	std::vector<Type>			param_types;			//< 参数类型列表
 	bool						is_builtin = false;		//< 是否为内置函数
+	bool						is_compiling = false;	//< 函数体是否仍在编译，用于拒绝递归调用
 };
 
 /**

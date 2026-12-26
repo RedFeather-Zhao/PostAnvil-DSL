@@ -35,6 +35,14 @@ by_id = scene.inst_handle(anchor.id)
 assert by_id.cls_name is None
 scene.inst_set_prop(by_id, "reviewed", True)
 assert scene.inst_prop(by_id, "reviewed") is True
+scene.inst_at(anchor.id).set_property("directProp", 3.0)
+assert scene.inst_at(anchor.id).get_property("DIRECTPROP") == 3.0
+class_scene = postanvil.compile('''
+RULE ATTR "person" {
+    "person".quality = 0.8
+}
+''').evaluate(scene)
+assert class_scene.cls_prop("Person", "quality") == 0.8
 
 result = postanvil.compile(source).evaluate(scene)
 

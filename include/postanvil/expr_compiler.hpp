@@ -831,6 +831,10 @@ private:
 		std::vector<Type> param_types;
 		auto it = m_functions->find(func_name);
 		if (it != m_functions->end()) {
+			if (it->second.is_compiling) {
+				report_semantic_error(std::format(
+					"Recursive call to function '{}' is not supported", func_name), ctx);
+			}
 			ret_type = it->second.ret_type;
 			param_types = it->second.param_types;
 			if (arg_exprs.size() != param_types.size()) {

@@ -128,13 +128,13 @@ PYBIND11_MODULE(_postanvil, module)
         .def_property_readonly("area", &Instance::area)
         .def("set_property", [](Instance& self, std::string name,
                                 const py::handle& value) {
-            self.set_prop(normalize_name(std::move(name)), from_python(value));
+            self.set_prop(name, from_python(value));
         })
         .def("get_property", [](const Instance& self, std::string name) {
-            return to_python(self.get_prop(normalize_name(std::move(name))));
+            return to_python(self.get_prop(name));
         })
         .def("delete_property", [](Instance& self, std::string name) {
-            self.del_prop(normalize_name(std::move(name)));
+            self.del_prop(name);
         });
 
     py::class_<InstanceHandle>(module, "InstanceHandle")
@@ -175,15 +175,13 @@ PYBIND11_MODULE(_postanvil, module)
         .def("inst_prop", [](const Scene& self,
                              const InstanceHandle& handle,
                              std::string name) {
-            return to_python(self.inst_prop(
-                handle, normalize_name(std::move(name))));
+            return to_python(self.inst_prop(handle, name));
         })
         .def("inst_set_prop", [](Scene& self,
                                  const InstanceHandle& handle,
                                  std::string name,
                                  const py::handle& value) {
-            self.inst_set_prop(
-                handle, normalize_name(std::move(name)), from_python(value));
+            self.inst_set_prop(handle, name, from_python(value));
         })
         .def("cls_create", &Scene::cls_create, py::arg("cls_name"))
         .def("cls_exists", &Scene::cls_exists, py::arg("cls_name"))
@@ -251,8 +249,7 @@ PYBIND11_MODULE(_postanvil, module)
         .def("cls_prop", [](const Scene& self,
                             const std::string& cls_name,
                             std::string name) {
-            return to_python(self.cls_prop(
-                cls_name, normalize_name(std::move(name))));
+            return to_python(self.cls_prop(cls_name, name));
         })
         .def("io_import", [](Scene& self, std::string name,
                              const py::handle& value) -> Scene& {

@@ -376,6 +376,7 @@ private: // Listener 回调实现
 		auto& function_info = m_program.functions[m_current_func->name];
 		function_info.ret_type = ret_type;
 		function_info.param_types.clear();
+		function_info.is_compiling = true;
 
 		// 编译参数，视为导入的局部变量
 		if (ctx->typed_params()) {
@@ -427,7 +428,9 @@ private: // Listener 回调实现
 
 	void exitFunc_rule(::PostAnvilParser::Func_ruleContext* /*ctx*/) override {
 		if (m_current_func) {
-			m_program.functions[m_current_func->name].func = m_current_func->body;
+			auto& function_info = m_program.functions[m_current_func->name];
+			function_info.func = m_current_func->body;
+			function_info.is_compiling = false;
 			m_program.operators.emplace_back(std::move(m_current_func));
 		}
 		m_type_scope.pop();
