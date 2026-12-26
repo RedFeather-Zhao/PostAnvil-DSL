@@ -98,6 +98,34 @@ EXPORT foreign.conf AS conf
 """)
 expect_runtime_error(lambda: cross_program.evaluate(foreign_scene), "different Scene")
 
+for expression in ("_IOU(foreign, _INST_ID(1))", "_DISTANCE(_INST_ID(1), foreign)"):
+    geometry = postanvil.compile(f"IMPORT INST foreign\nEXPORT {expression} AS result")
+    expect_runtime_error(lambda: geometry.evaluate(foreign_scene), "different Scene")
+
+scene.cls_set_prop("person", "Quality", 0.7)
+assert scene.cls_prop("PERSON", "quality") == 0.7
+expect_runtime_error(lambda: scene.cls_set_prop("absent", "CouNt", 42), "read-only")
+assert not scene.cls_exists("absent")
+
+numeric = postanvil.Scene(postanvil.Image(10, 10))
+numeric.inst_add(postanvil.Instance(0, 0, 1, 1, 0.9))
+numeric.io_import("v", float("nan"))
+for expression, message in [
+    ("v > 0", "NaN"), ("0 > v", "NaN"),
+    ("_CLAMP(0.5, v, 1)", "finite"), ("_CLAMP(0.5, 0, v)", "finite"),
+    ("_NEARBY(_INST_ID(1), _INST_ID(1), v)", "finite"),
+]:
+    check = postanvil.compile(f"IMPORT NUM v\nEXPORT {expression} AS result")
+    expect_runtime_error(lambda: check.evaluate(numeric), message)
+
+single_sort = postanvil.compile("IMPORT NUM v\nRULE SORT ALL_INST { v ASC }")
+expect_runtime_error(lambda: single_sort.evaluate(numeric), "NaN")
+numeric.io_import("v", float("inf"))
+for expression in ("_CLAMP(v, 0, 1)", "_NEARBY(_INST_ID(1), _INST_ID(1), v)"):
+    check = postanvil.compile(f"IMPORT NUM v\nEXPORT {expression} AS result")
+    expect_runtime_error(lambda: check.evaluate(numeric), "finite")
+assert postanvil.compile("IMPORT NUM v\nEXPORT v == v AS same").evaluate(numeric).io_export("same")
+
 # Handles produced by `self` and FOR loop variables also carry the Scene lineage.
 self_output = postanvil.compile("""
 RULE ATTR "person" {

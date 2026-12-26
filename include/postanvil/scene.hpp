@@ -213,6 +213,13 @@ public:
 		return *m_insts[id];
 	}
 
+	/// 解引用前保留完整句柄，避免把其他 Scene 的同号实例当作本地实例。
+	[[nodiscard]]
+	const Instance& inst_from_handle(const InstanceHandle& handle) const {
+		require_handle_owner(handle);
+		return inst_at(handle.id);
+	}
+
 	/**
 	 * @brief 按稳定 ID 获取可写实例
 	 *
@@ -274,10 +281,9 @@ public:
 	 */
 	[[nodiscard]]
 	Val inst_prop(const InstanceHandle& handle, std::string_view prop) const {
-		require_handle_owner(handle);
+		const auto& self = inst_from_handle(handle);
 		std::string normalized_prop;
 		const auto prop_key = utils::to_upper_if_needed(prop, normalized_prop);
-		const auto& self = inst_at(handle.id);
 
 		if (prop_key == "CONF")		{ return self.conf(); }
 		if (prop_key == "CLS")		{ return cls_from_handle(handle)->first; }
@@ -524,6 +530,9 @@ public:
 	void cls_set_prop(std::string_view cls_name, std::string_view prop, Val value) {
 		std::string normalized_prop;
 		const auto prop_key = utils::to_upper_if_needed(prop, normalized_prop);
+		if (prop_key == "COUNT") {
+			throw PARuntimeError("Class property COUNT is read-only");
+		}
 		auto normalized = cls_normalize(cls_name);
 		m_cls_insts.try_emplace(normalized);
 		m_cls_props[std::move(normalized)].insert_or_assign(

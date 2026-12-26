@@ -1,0 +1,5 @@
+# @description 单成员类别拒绝动态实例键。
+# @instance X 0 0 10 10 0.5
+# @expect runtime_error "SORT does not support INST"
+RULE ATTR "x" { self.saved = self }
+RULE SORT "x" { self.saved ASC }

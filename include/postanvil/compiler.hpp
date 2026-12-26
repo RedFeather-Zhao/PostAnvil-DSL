@@ -114,6 +114,7 @@ private: // Listener 回调实现
 				: hostName;
 			Type type = parseType(item->type());
 
+			check_declaration(localName, item);
 			m_type_scope.set_global(localName, type);
 
 			auto op = std::make_unique<ImportOperator>();
@@ -272,6 +273,9 @@ private: // Listener 回调实现
 		}
 		else if (auto* cls_def = dynamic_cast<::PostAnvilParser::ClassAttrDefContext*>(lvalue)) {
 			attr_name = utils::get_upper_text(cls_def->IDENTIFIER());
+			if (attr_name == "COUNT") {
+				report_semantic_error("Class property COUNT is read-only", cls_def);
+			}
 			is_class_attr = true;
 			cls_name = utils::strip_quotes(utils::get_upper_text(cls_def->STRING()));
 		}
@@ -382,6 +386,7 @@ private: // Listener 回调实现
 		if (ctx->typed_params()) {
 			for (auto const* param : ctx->typed_params()->typed_param()) {
 				auto name = utils::get_upper_text(param->param_name);
+				check_declaration(name, param);
 				Type param_type = parseType(param->param_type);
 				m_type_scope.set_local(name, param_type);
 				m_current_func->param_names.emplace_back(name);
@@ -446,6 +451,7 @@ private: // Listener 回调实现
 	 */
 	StatementFunc compileFuncVarDef(::PostAnvilParser::StmtVarDefContext* ctx) {
 		std::string name = utils::get_upper_text(ctx->IDENTIFIER());
+		check_declaration(name, ctx);
 		auto typed = m_expr_compiler.compile(ctx->expr());
 		Type declared = parseType(ctx->type());
 		if (type_strict_equal(declared, Type::T_ANY)) {
@@ -725,6 +731,12 @@ private: // Listener 回调实现
 	}
 
 	// ======================== Helpers ============================
+
+	void check_declaration(const std::string& name, const antlr4::ParserRuleContext* ctx) const {
+		if (m_type_scope.contains_current(name)) {
+			report_semantic_error(std::format("Variable '{}' already declared in this scope", name), ctx);
+		}
+	}
 
 	std::string parseBuiltinGroup(::PostAnvilParser::Class_groupContext* ctx) {
 		auto name = utils::get_upper_text(ctx->IDENTIFIER());

@@ -468,7 +468,7 @@ struct SortOperator : SceneOperator {
 	void apply(EvaluationContext& ctx) const override {
 		auto sort_instances = [&](const std::string& cls_name) {
 			auto ids = ctx.scene.cls_insts(cls_name);
-			if (ids.size() < 2 || keys.empty()) {
+			if (ids.empty() || keys.empty()) {
 				return;
 			}
 
@@ -479,9 +479,22 @@ struct SortOperator : SceneOperator {
 				auto& values = cached_keys[i];
 				values.reserve(keys.size());
 				for (const auto& key : keys) {
-					values.emplace_back(key.expression(ctx));
+					const auto& value = values.emplace_back(key.expression(ctx));
+					if (value.type() == Type::T_INST) {
+						throw PARuntimeError("SORT does not support INST keys; sort by an instance property instead");
+					}
+					if (value.type() == Type::T_NUM && std::isnan(value.as_num())) {
+						throw PARuntimeError("SORT key cannot be NaN");
+					}
+					const auto expected = cached_keys.front()[values.size() - 1].type();
+					if (value.type() != expected) {
+						throw PARuntimeError(std::format("SORT key type mismatch: {} vs {}",
+							type_name(expected), type_name(value.type())));
+					}
 				}
 			}
+
+			if (ids.size() == 1) return;
 
 			// 仅排序下标，完成后一次性重排 ID，不移动 Instance。
 			std::vector<std::size_t> order(ids.size());
@@ -521,19 +534,11 @@ private:
 	 * @note 数值排序不使用 Val 比较中的 epsilon，确保比较器满足严格弱序要求。
 	 */
 	static int compare_key_values(const Val& lhs, const Val& rhs) {
-		if (!type_strict_equal(lhs.type(), rhs.type())) {
-			throw PARuntimeError(std::format(
-				"SORT key type mismatch: {} vs {}", type_name(lhs.type()), type_name(rhs.type())));
-		}
-
 		switch (lhs.type()) {
 		using enum postanvil::Type;
 		case T_NUM: {
 			const double a = lhs.as_num();
 			const double b = rhs.as_num();
-			if (std::isnan(a) || std::isnan(b)) {
-				throw PARuntimeError("SORT key cannot be NaN");
-			}
 			return a < b ? -1 : (a > b ? 1 : 0);
 		}
 		case T_STR: {
@@ -546,8 +551,6 @@ private:
 			const bool b = rhs.as_bool();
 			return a == b ? 0 : (a ? 1 : -1);
 		}
-		case T_INST:
-			throw PARuntimeError("SORT does not support INST keys; sort by an instance property instead");
 		default:
 			throw PARuntimeError(std::format("SORT key has unsupported type {}", type_name(lhs.type())));
 		}

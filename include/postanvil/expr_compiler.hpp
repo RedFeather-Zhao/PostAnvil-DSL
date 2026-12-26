@@ -569,7 +569,13 @@ private:
 	 * @return TypedExpr	- T_NUM 类型的闭包
 	 */
 	TypedExpr compileNumber(::PostAnvilParser::PrimaryContext* ctx) {
-		double v = std::stod(ctx->NUMBER()->getText());
+		double v;
+		try {
+			v = std::stod(ctx->NUMBER()->getText());
+		}
+		catch (const std::out_of_range&) {
+			report_semantic_error("Numeric literal out of range", ctx);
+		}
 		return {
 			[v](EvaluationContext&) {
 				return Val(v);
@@ -689,7 +695,7 @@ private:
 			auto prop = utils::get_upper_text(identifiers[1]);
 
 			// 1. img.prop	: 预定义图像对象属性
-			if (object == OBJECT_IMAGE) {
+			if (object == OBJECT_IMAGE && (!m_type_scope || !m_type_scope->checkup(object))) {
 				const auto result_type = attribute_types::image_property(prop);
 				if (!result_type.has_value()) {
 					report_semantic_error(
@@ -765,7 +771,7 @@ private:
 			auto object = utils::get_upper_text(var->IDENTIFIER());
 			auto prop_expr = compileAsStr(var->expr());
 
-			if (object == OBJECT_IMAGE) {
+			if (object == OBJECT_IMAGE && (!m_type_scope || !m_type_scope->checkup(object))) {
 				return {
 					[prop_expr = std::move(prop_expr), normalize_prop]
 					(EvaluationContext& ctx) -> Val {

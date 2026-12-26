@@ -262,6 +262,10 @@ PYBIND11_MODULE(_postanvil, module)
                             std::string name) {
             return to_python(self.cls_prop(cls_name, name));
         })
+        .def("cls_set_prop", [](Scene& self, const std::string& cls_name,
+                                const std::string& name, const py::handle& value) {
+            self.cls_set_prop(cls_name, name, from_python(value));
+        }, py::arg("cls_name"), py::arg("name"), py::arg("value"))
         .def("io_import", [](Scene& self, std::string name,
                              const py::handle& value) -> Scene& {
             return self.io_import(

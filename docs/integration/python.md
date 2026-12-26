@@ -75,6 +75,10 @@ assert "ALL_INST" not in scene.cls_names()
 `cls_handles()` 返回带类别上下文的句柄。`inst_handle()` 的句柄无类别上下文，
 `cls_inst_at()` 的 `index` 从 1 开始。
 
+用 `scene.cls_set_prop("person", "quality", 0.8)` 写入类别属性，再用
+`scene.cls_prop("PERSON", "QUALITY")` 读取。写入时自动创建不存在的类别。
+`count` 由运行时维护，写入会抛出 `PARuntimeError`。
+
 `Scene.inst_add()` 还会自动维护内置 `ALL_INST` 类别。Python 可通过
 `postanvil.ALL_INST`、`all_inst_count`、`all_inst_ids()`、`all_instances()` 和
 `all_inst_handles()` 显式访问该类别。`cls_names()` 故意不返回 `ALL_INST`，

@@ -100,7 +100,7 @@ inline const Instance& instance_arg(const std::vector<Val>& args,
 									size_t index,
 									EvaluationContext& ctx)
 {
-	return ctx.scene.inst_at(args[index].as_inst().id);
+	return ctx.scene.inst_from_handle(args[index].as_inst());
 }
 
 } // namespace postanvil::builtin_detail
@@ -210,6 +210,9 @@ inline void register_builtin_functions(detail::str_map<FunctionInfo>& functions)
 			const double value = args[0].as_num();
 			const double low = args[1].as_num();
 			const double high = args[2].as_num();
+			if (!std::isfinite(value) || !std::isfinite(low) || !std::isfinite(high)) {
+				throw PARuntimeError("_CLAMP requires finite arguments");
+			}
 			if (low > high) {
 				throw PARuntimeError("_CLAMP requires low <= high");
 			}
@@ -286,8 +289,8 @@ inline void register_builtin_functions(detail::str_map<FunctionInfo>& functions)
 			const auto& a = instance_arg(args, 0, ctx);
 			const auto& b = instance_arg(args, 1, ctx);
 			const double threshold = args[2].as_num();
-			if (threshold < 0.0) {
-				throw PARuntimeError("_NEARBY requires a non-negative threshold");
+			if (!std::isfinite(threshold) || threshold < 0.0) {
+				throw PARuntimeError("_NEARBY requires a non-negative threshold that is finite");
 			}
 			const double dx = a.cx() - b.cx();
 			const double dy = a.cy() - b.cy();

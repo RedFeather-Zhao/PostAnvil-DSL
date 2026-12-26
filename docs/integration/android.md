@@ -190,7 +190,7 @@ Java 示例位于 `bindings/android/java/org/postanvil/NativeBridge.java`。先�
 验证动态库加载和基本执行：
 
 ```java
-if (!"0.8.6".equals(NativeBridge.version())) {
+if (!"0.8.7".equals(NativeBridge.version())) {
     throw new AssertionError("Unexpected PostAnvil native version");
 }
 
@@ -267,8 +267,10 @@ try (NativeBridge.Program program = new NativeBridge.Program(source)) {
 `outputClasses`，这样才能读取 `GROUP` 或 `APPEND` 新建类别的数量。不带
 `outputClasses` 的重载仅查询输入 `classes` 中出现过的类别。
 
-DSL 编译失败在 Java 层映射为 `IllegalArgumentException`；输入数组无效也使用
-`IllegalArgumentException`；DSL 执行错误映射为 `IllegalStateException`；其他原生异常映射为
+Java 层对 `source`、`classes`、`boxes`、`outputClasses` 和 `classes` 中的元素执行非空检查，
+传入 `null` 会抛出 `NullPointerException`。DSL 编译失败、检测框数组长度不匹配或输入类别名
+使用保留名称 `ALL_INST` 时会抛出 `IllegalArgumentException`。DSL 执行错误映射为
+`IllegalStateException`，其他原生异常映射为
 `RuntimeException`。当前 Android 轻量绑定专注检测框输入和类别成员输出，尚未暴露
 `IMPORT` / `EXPORT`、动态属性和类别属性；需要这些能力时应使用 C++ 或 Python API。
 

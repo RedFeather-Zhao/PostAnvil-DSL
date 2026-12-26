@@ -59,6 +59,10 @@ public:
 		push(); // global
 	}
 
+	bool contains_current(const std::string& name) const {
+		return scopes.back().contains(name);
+	}
+
 	/**
 	 * @brief 提升作用域
 	 */

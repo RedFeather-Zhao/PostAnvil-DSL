@@ -4,7 +4,8 @@
 
 Python wheel 使用 `scikit-build-core` 调用同一份 CMake 工程。`pybind11` 扩展会静态
 链接 PostAnvil 和 ANTLR Runtime，因此安装 wheel 的最终用户不需要另外安装 CMake、
-ANTLR 或本机动态库。
+ANTLR 或本机动态库。wheel 仅安装 Python 包和扩展及其元数据。C++ 头文件、静态库和
+CMake 配置由原生开发包提供。
 
 ## 本页目录
 
@@ -63,13 +64,13 @@ python -m pip install "postanvil[ultralytics]"
 如果拿到的是本地 wheel 文件，在 **目标 Python 环境** 中执行：
 
 ```bash
-python -m pip install /path/to/postanvil-0.8.6-cp314-cp314-linux_x86_64.whl
+python -m pip install /path/to/postanvil-0.8.7-cp314-cp314-linux_x86_64.whl
 ```
 
 Windows PowerShell 示例：
 
 ```powershell
-python -m pip install .\downloads\postanvil-0.8.6-cp314-cp314-win_amd64.whl
+python -m pip install .\downloads\postanvil-0.8.7-cp314-cp314-win_amd64.whl
 ```
 
 wheel 文件名中的 Python ABI 和平台必须与用户环境匹配。例如，`cp314-cp314-win_amd64`
@@ -148,7 +149,7 @@ python -m build --wheel --no-isolation
 产物位于 `dist/`，例如：
 
 ```text
-dist/postanvil-0.8.6-cp314-cp314-win_amd64.whl
+dist/postanvil-0.8.7-cp314-cp314-win_amd64.whl
 ```
 
 `python -m build` 只负责生成发布文件，不会自动把它安装到当前环境。构建结束后仍需执行
@@ -160,7 +161,7 @@ dist/postanvil-0.8.6-cp314-cp314-win_amd64.whl
 
 ```bash
 python -m pip install --force-reinstall --no-deps \
-  dist/postanvil-0.8.6-cp314-cp314-win_amd64.whl
+  dist/postanvil-0.8.7-cp314-cp314-win_amd64.whl
 python -m pip check
 python -c "import postanvil; print(postanvil.__version__); print(postanvil.__file__)"
 ```
@@ -168,7 +169,7 @@ python -c "import postanvil; print(postanvil.__version__); print(postanvil.__fil
 Windows PowerShell 可以写成一行：
 
 ```powershell
-python -m pip install --force-reinstall --no-deps .\dist\postanvil-0.8.6-cp314-cp314-win_amd64.whl
+python -m pip install --force-reinstall --no-deps .\dist\postanvil-0.8.7-cp314-cp314-win_amd64.whl
 ```
 
 从工程根目录运行仓库自带的冒烟测试：
@@ -345,7 +346,7 @@ python -m pip install "postanvil[ultralytics]"
 对本地 wheel 安装可选依赖：
 
 ```bash
-python -m pip install "./dist/postanvil-0.8.6-<python>-<abi>-<platform>.whl[ultralytics]"
+python -m pip install "./dist/postanvil-0.8.7-<python>-<abi>-<platform>.whl[ultralytics]"
 ```
 
 编译一次规则，然后复用于每个 `Results`：
@@ -371,7 +372,7 @@ for detection in model("image.jpg"):
 ```python
 scene = postanvil.from_ultralytics(detection)
 output = program.evaluate(scene)
-print(output.count("PERSON"))
+print(output.cls_inst_count("PERSON"))
 ```
 
 `apply_ultralytics()` 会原地更新并返回输入的 Ultralytics `Results`。转换使用
@@ -398,12 +399,12 @@ Ultralytics `Results` 和 `Boxes` 的字段定义见其
 2. `pyproject.toml` 中的 `[project].version`；
 3. `src/api.cpp` 中 `postanvil::version()` 返回的字符串。
 
-例如发布 `0.8.6` 时，三处都必须改为 `0.8.6`。然后执行：
+例如发布 `0.8.7` 时，三处都必须改为 `0.8.7`。然后执行：
 
 ```bash
 python -m build --wheel
-python -m pip install --force-reinstall --no-deps dist/postanvil-0.8.6-<python>-<abi>-<platform>.whl
-python -c "import importlib.metadata as m, postanvil; assert m.version('postanvil') == '0.8.6'; assert postanvil.__version__ == '0.8.6'"
+python -m pip install --force-reinstall --no-deps dist/postanvil-0.8.7-<python>-<abi>-<platform>.whl
+python -c "import importlib.metadata as m, postanvil; assert m.version('postanvil') == '0.8.7'; assert postanvil.__version__ == '0.8.7'"
 python -m pip check
 ```
 

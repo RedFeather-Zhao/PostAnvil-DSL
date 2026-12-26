@@ -26,3 +26,12 @@ except postanvil.PACompileError as error:
     print(text)
 else:
     raise AssertionError("Expected postanvil.PACompileError")
+
+try:
+    postanvil.compile("EXPORT " + "9" * 400 + " AS value")
+except postanvil.PACompileError as error:
+    assert error.kind == postanvil.CompileErrorKind.SEMANTIC
+    assert (error.line, error.column) == (1, 8)
+    assert "out of range" in error.message
+else:
+    raise AssertionError("Expected numeric overflow diagnostic")

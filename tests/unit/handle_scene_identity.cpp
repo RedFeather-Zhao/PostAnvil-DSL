@@ -74,7 +74,23 @@ PA_TEST(HandlesCarrySceneIdentityAcrossCopiesAndRejectForeignScenes)
 		(void)assigned.inst_prop(stale_handle, "CONF");
 	});
 
+	other.io_import("ANCHOR", original_handle);
+	for (const auto expression : {
+		"_IOU(anchor, _INST_ID(1))", "_IOF(anchor, _INST_ID(1))",
+		"_IOS(anchor, _INST_ID(1))", "_INTER_AREA(anchor, _INST_ID(1))",
+		"_DISTANCE(_INST_ID(1), anchor)", "_OVERLAPS(anchor, _INST_ID(1))",
+		"_CONTAINS(anchor, _INST_ID(1))", "_NEARBY(anchor, _INST_ID(1), 1)" }) {
+		const auto geometry = Compiler{}.compile(
+			std::string("IMPORT INST anchor\nEXPORT ") + expression + " AS result");
+		expect_different_scene_error([&] { (void)geometry.evaluate(other); });
+	}
+
+	const auto iou = Compiler{}.compile("IMPORT INST anchor\nEXPORT _IOU(anchor, _INST_ID(1)) AS score");
+	other.io_import("ANCHOR", InstanceHandle{ other_handle.id, std::nullopt, {} });
+	Assert::AreEqual(1.0, iou.evaluate(other).io_export("score").as_num(), 1e-9);
+
 	original.io_import("ANCHOR", original_handle);
+	Assert::AreEqual(1.0, iou.evaluate(original).io_export("score").as_num(), 1e-9);
 	const auto program = Compiler{}.compile(R"(
 IMPORT INST anchor
 EXPORT anchor AS selected_anchor

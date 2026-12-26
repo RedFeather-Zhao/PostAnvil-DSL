@@ -11,6 +11,7 @@
 
 #include <functional>
 #include <compare>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
@@ -195,6 +196,12 @@ struct Val {
 			constexpr double eps = 1e-6;
 			double a = as_num();
 			double b = other.as_num();
+			if (std::isnan(a) || std::isnan(b)) {
+				throw PARuntimeError("Cannot compare NaN");
+			}
+			if (a == b) {
+				return std::partial_ordering::equivalent;
+			}
 			double diff = a - b;
 			if (std::abs(diff) < eps) {
 				return std::partial_ordering::equivalent;

@@ -1,0 +1,7 @@
+# @description 表达式比较允许误差，数值排序使用精确顺序。
+# @instance X 0 0 10 10 0.5000001
+# @instance X 0 0 10 10 0.5
+# @expect ids X 2 1
+# @expect export_bool close true
+RULE SORT "x" { self.conf ASC }
+EXPORT 0.5000001 == 0.5 AS close
