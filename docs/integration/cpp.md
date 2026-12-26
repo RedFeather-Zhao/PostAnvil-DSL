@@ -94,6 +94,11 @@ double confidence = result.inst_at(id).conf();
 同一 ID 可以同时存在于多个类别中，但始终指向 Scene 中的同一个 `Instance`。类别操作只
 改变成员关系，不会隐式复制检测框。
 
+`InstanceHandle` 相等同时要求 Scene 谱系相同和 `id` 相同；`cls_name` 只是访问上下文，
+不参与相等。独立构造的 Scene 即使有相同 id，句柄也不可互换，跨谱系读写或加入类别会抛出
+`PARuntimeError`。Scene 深拷贝和 `Program::evaluate` 的输入/结果副本共享同一谱系。
+宿主直接聚合构造且未带归属令牌的句柄按当前 Scene 解释，属于兼容性的低级用法。
+
 `Scene::ALL_INST_CLASS` 是公开的内置类别名常量。`inst_add()` 会自动追加新 ID；
 `cls_insts(Scene::ALL_INST_CLASS)` 可读取该类别当前视图。`cls_names()` 只枚举普通类别，
 不包含 `ALL_INST`，因此宿主将类别写回模型结果时不会误把内置类别当成业务标签。

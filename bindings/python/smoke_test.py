@@ -52,6 +52,72 @@ assert result.inst_count == 2
 assert result.io_export("selected_anchor") == anchor
 assert result.inst_prop(result.cls_inst_at("person", 1), "cls") == "PERSON"
 
+# Handles use Python's rich comparison protocol and are hashable. Equality is
+# based on the Scene lineage and id; cls_name is only an access context.
+assert (anchor == None) is False
+assert (anchor != None) is True
+assert (None == anchor) is False
+assert (anchor == 1) is False
+assert (anchor == "1") is False
+assert anchor in {anchor}
+assert anchor in [None, anchor]
+assert hash(anchor) == hash(scene.inst_handle(anchor.id))
+assert result.cls_inst_at("person", 1) == result.all_inst_handles()[0]
+assert hash(result.cls_inst_at("person", 1)) == hash(result.all_inst_handles()[0])
+
+
+def expect_runtime_error(action, text):
+    try:
+        action()
+    except postanvil.PARuntimeError as error:
+        assert text in str(error), str(error)
+    else:
+        raise AssertionError(f"Expected PARuntimeError containing {text!r}")
+
+
+foreign_scene = postanvil.Scene(postanvil.Image(100, 100))
+foreign = foreign_scene.inst_add(postanvil.Instance(0, 0, 10, 10, 0.9))
+foreign_scene.cls_add_inst("person", foreign)
+
+assert anchor.id == foreign.id
+assert anchor != foreign
+assert len({anchor, foreign}) == 2
+expect_runtime_error(lambda: foreign_scene.inst_prop(anchor, "conf"), "different Scene")
+expect_runtime_error(lambda: foreign_scene.inst_set_prop(anchor, "touched", 5.0),
+                     "different Scene")
+expect_runtime_error(lambda: foreign_scene.cls_inst_index(
+    scene.cls_inst_at("person", 1)), "different Scene")
+expect_runtime_error(lambda: foreign_scene.cls_add_inst("cross_class", anchor),
+                     "different Scene")
+assert "CROSS_CLASS" not in foreign_scene.cls_names()
+
+foreign_scene.io_import("FOREIGN", anchor)
+cross_program = postanvil.compile("""
+IMPORT INST foreign
+EXPORT foreign.conf AS conf
+""")
+expect_runtime_error(lambda: cross_program.evaluate(foreign_scene), "different Scene")
+
+# Handles produced by `self` and FOR loop variables also carry the Scene lineage.
+self_output = postanvil.compile("""
+RULE ATTR "person" {
+    self.saved_handle = self
+}
+""").evaluate(scene)
+assert self_output.inst_prop(
+    self_output.inst_handle(anchor.id), "SAVED_HANDLE") == anchor
+
+loop_output = postanvil.compile("""
+RULE FUNC first(cls: STR) -> INST {
+    FOR obj IN cls {
+        RETURN obj
+    }
+    RETURN self
+}
+EXPORT first("person") AS first_handle
+""").evaluate(scene)
+assert loop_output.io_export("first_handle") == anchor
+
 # IMPORT ANY is a dynamic contract: the host value is accepted and keeps its
 # concrete runtime type.
 any_scene = postanvil.Scene(postanvil.Image(20, 20))

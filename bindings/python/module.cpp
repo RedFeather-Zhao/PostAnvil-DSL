@@ -7,6 +7,7 @@
 #include <cctype>
 #include <exception>
 #include <format>
+#include <functional>
 #include <string>
 #include <utility>
 
@@ -148,8 +149,18 @@ PYBIND11_MODULE(_postanvil, module)
         .def("__bool__", [](const InstanceHandle& self) {
             return static_cast<bool>(self);
         })
-        .def("__eq__", [](const InstanceHandle& self, const InstanceHandle& other) {
-            return self == other;
+        .def("__eq__", [](const InstanceHandle& self, const py::handle& other) -> py::object {
+            if (!py::isinstance<InstanceHandle>(other)) {
+                return py::reinterpret_borrow<py::object>(Py_NotImplemented);
+            }
+            return py::bool_(self == other.cast<InstanceHandle>());
+        }, py::is_operator())
+        .def("__hash__", [](const InstanceHandle& self) {
+            const auto token_hash = std::hash<const void*>{}(
+                static_cast<const void*>(self.scene_identity.get()));
+            const auto id_hash = std::hash<InstId>{}(self.id);
+            return token_hash ^ (id_hash + static_cast<std::size_t>(0x9e3779b9U)
+                + (token_hash << 6) + (token_hash >> 2));
         })
         .def("__repr__", [](const InstanceHandle& self) {
             return self.cls_name.has_value()
@@ -187,7 +198,7 @@ PYBIND11_MODULE(_postanvil, module)
         .def("cls_exists", &Scene::cls_exists, py::arg("cls_name"))
         .def("cls_add_inst", [](Scene& self, const std::string& cls_name,
                                 const InstanceHandle& handle) {
-            return self.cls_add_inst(cls_name, handle.id);
+            return self.cls_add_inst(cls_name, handle);
         }, py::arg("cls_name"), py::arg("handle"))
         .def("cls_add_inst", [](Scene& self, const std::string& cls_name,
                                 InstId id) {

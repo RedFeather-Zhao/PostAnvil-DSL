@@ -72,6 +72,7 @@ struct EvaluationContext {
 			: m_context(&context),
 			  m_previous_handle(context.curr_handle)
 		{
+			handle = context.bind_handle(std::move(handle));
 			(void)context.scene.inst_at(handle.id);
 			context.curr_handle = std::move(handle);
 		}
@@ -99,6 +100,18 @@ struct EvaluationContext {
 	[[nodiscard]]
 	CurrentInstanceScope enter_instance(InstanceHandle handle) {
 		return CurrentInstanceScope(*this, std::move(handle));
+	}
+
+	/**
+	 * @brief 为内部构造的未绑定句柄补充当前 Scene 归属，并校验已绑定句柄
+	 */
+	[[nodiscard]]
+	InstanceHandle bind_handle(InstanceHandle handle) const {
+		if (!handle.scene_identity) {
+			handle.scene_identity = scene.m_identity;
+		}
+		scene.require_handle_owner(handle);
+		return handle;
 	}
 
 	Scene to_result() const {

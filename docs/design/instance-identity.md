@@ -18,9 +18,14 @@ PostAnvil 只使用一个数据对象名称：`Instance`。
 - Scene 的私有实例表保存全部 `Instance`，数组下标就是 `InstId`。
 - 第 0 项是 dummy；真实实例的 ID 从 1 开始，按添加顺序增长。
 - Scene 的私有类别关系表保存 `cls_name -> InstId 列表`，不保存 `Instance` 副本。
-- `InstanceHandle` 保存 `id` 和可选的 `cls_name` 访问上下文；它不拥有、也不复制 `Instance`。
+- `InstanceHandle` 保存 `id`、可选的 `cls_name` 访问上下文和 Scene 谱系身份；它不拥有、也不复制 `Instance`。
 
 实例表使用 `std::vector<std::unique_ptr<Instance>>`。Scene 是实例生命周期的唯一管理者；vector 扩容只移动 `unique_ptr`，不会移动已有 `Instance`。Scene 复制时深复制实例，不会让两个 Scene 共享可变状态。
+
+Scene 谱系身份是独立的不透明令牌：独立构造的 Scene 令牌不同；深拷贝、`Program::evaluate`
+的输入副本和结果 Scene 共享同一令牌。句柄相等必须同时满足“同一 Scene 谱系 + 同一 id”，
+`cls_name` 只是访问上下文，不参与相等或哈希。带归属的句柄被另一条 Scene 谱系解析实例时
+抛出 `PARuntimeError`；宿主手工构造、没有归属令牌的句柄仍按当前 Scene 解释以保持兼容。
 
 ## ID、类别和内存
 

@@ -42,6 +42,12 @@ struct Image {
 };
 
 /**
+ * @brief Scene 谱系的不透明身份令牌
+ * @details 独立创建的 Scene 使用不同令牌；深拷贝和求值副本共享令牌。
+ */
+struct SceneIdentity final {};
+
+/**
  * @brief DSL 执行的完整场景上下文
  * @details Scene 分别维护图像信息、类别到实例 ID 的关系和实例实体
  *          Instance 本身不保存类别；同一 ID 出现在多个类别时仍指向同一个 Instance
@@ -60,6 +66,7 @@ private:
 	using ClsPropsMap		= detail::str_map<detail::str_map<Val>>;
 	using VarsMap			= detail::str_map<Val>;
 	using InstPtrList		= std::vector<std::unique_ptr<Instance>>;
+	friend struct EvaluationContext;
 
 public:
 
@@ -87,7 +94,8 @@ public:
 		: m_img(other.m_img),
 		  m_cls_insts(other.m_cls_insts),
 		  m_cls_props(other.m_cls_props),
-		  m_vars(other.m_vars)
+		  m_vars(other.m_vars),
+		  m_identity(other.m_identity)
 	{
 		m_insts.reserve(other.m_insts.size());
 		for (const auto& instance : other.m_insts) {
@@ -119,6 +127,7 @@ public:
 		swap(m_cls_props, other.m_cls_props);
 		swap(m_insts, other.m_insts);
 		swap(m_vars, other.m_vars);
+		swap(m_identity, other.m_identity);
 	}
 
 	// ===================== Image =====================
@@ -179,7 +188,7 @@ public:
 			m_insts.pop_back();
 			throw;
 		}
-		return InstanceHandle{ id, std::nullopt };
+		return make_handle(id, std::nullopt);
 	}
 
 	/**
@@ -251,7 +260,7 @@ public:
 	InstanceHandle inst_handle(double value) const {
 		const auto id = inst_number_require(value, "Instance id");
 		inst_require(id);
-		return InstanceHandle{ id, std::nullopt };
+		return make_handle(id, std::nullopt);
 	}
 
 	/**
@@ -265,6 +274,7 @@ public:
 	 */
 	[[nodiscard]]
 	Val inst_prop(const InstanceHandle& handle, std::string_view prop) const {
+		require_handle_owner(handle);
 		std::string normalized_prop;
 		const auto prop_key = utils::to_upper_if_needed(prop, normalized_prop);
 		const auto& self = inst_at(handle.id);
@@ -307,6 +317,7 @@ public:
 	 * @throw PARuntimeError	- 实例不存在或属性不可写时抛出
 	 */
 	void inst_set_prop(const InstanceHandle& handle, std::string_view prop, Val value) {
+		require_handle_owner(handle);
 		inst_at(handle.id).set_prop(std::string(prop), std::move(value));
 	}
 
@@ -415,6 +426,14 @@ public:
 	}
 
 	/**
+	 * @brief 将句柄指向的实例加入类别，并校验句柄所属 Scene 谱系
+	 */
+	bool cls_add_inst(std::string_view cls_name, const InstanceHandle& handle) {
+		require_handle_owner(handle);
+		return cls_add_inst(cls_name, handle.id);
+	}
+
+	/**
 	 * @brief 按类别和 1-based 实时索引获取实例句柄
 	 *
 	 * @throw PARuntimeError	- 索引非法、越界或类别不存在时抛出
@@ -431,7 +450,7 @@ public:
 				index, cls_name, count));
 		}
 
-		return InstanceHandle{ cls_it->second[index - 1], cls_it->first };
+		return make_handle(cls_it->second[index - 1], cls_it->first);
 	}
 
 	/**
@@ -454,6 +473,7 @@ public:
 	 */
 	[[nodiscard]]
 	SizeType cls_inst_index(const InstanceHandle& handle) const {
+		require_handle_owner(handle);
 		inst_require(handle.id);
 		const auto cls_it = cls_from_handle(handle);
 		const auto position = std::ranges::find(cls_it->second, handle.id);
@@ -592,6 +612,7 @@ private:
 	 */
 	[[nodiscard]]
 	ClsInstMap::const_iterator cls_from_handle(const InstanceHandle& handle) const {
+		require_handle_owner(handle);
 		if (!handle.cls_name.has_value()) {
 			throw PARuntimeError(
 				"Instance handle has no class context; CLS and INDEX are unavailable");
@@ -606,6 +627,25 @@ private:
 	}
 
 	// ===================== Instance Helpers =====================
+
+	/**
+	 * @brief 构造带有当前 Scene 归属的实例句柄
+	 */
+	[[nodiscard]]
+	InstanceHandle make_handle(
+		InstId id,
+		std::optional<std::string> cls_name = std::nullopt) const {
+		return InstanceHandle{ id, std::move(cls_name), m_identity };
+	}
+
+	/**
+	 * @brief 校验带归属的句柄属于当前 Scene 谱系；未绑定句柄保持兼容
+	 */
+	void require_handle_owner(const InstanceHandle& handle) const {
+		if (handle.scene_identity && handle.scene_identity != m_identity) {
+			throw PARuntimeError("Instance handle belongs to a different Scene");
+		}
+	}
 
 	/**
 	 * @brief 要求实例 ID 有效
@@ -651,6 +691,8 @@ private:
 	ClsPropsMap m_cls_props;	//< 类别动态属性
 	InstPtrList m_insts;		//< 实例所有权表，第 0 项为 dummy
 	VarsMap m_vars;				//< 宿主导入、DSL 全局变量和导出结果
+	std::shared_ptr<const SceneIdentity> m_identity =
+		std::make_shared<SceneIdentity>();	//< 当前 Scene 谱系令牌
 };
 
 } // namespace postanvil

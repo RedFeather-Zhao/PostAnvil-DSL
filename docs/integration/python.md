@@ -81,7 +81,10 @@ assert "ALL_INST" not in scene.cls_names()
 避免将内置类别误当为模型的普通标签。
 
 Python 的 `io_import()` 接受 `bool`、数字、字符串和 `InstanceHandle`；DSL 导出
-`INST` 时，`io_export()` 也返回 `InstanceHandle`。句柄只能在其所属 Scene 中使用。
+`INST` 时，`io_export()` 也返回 `InstanceHandle`。句柄只能在其所属 Scene 谱系中使用；
+独立 Scene 中同 id 的句柄并不相等，跨 Scene 读写属性或加入类别会抛出 `PARuntimeError`。
+句柄的 `==` 比较 Scene 归属和 id，忽略 `cls_name`；句柄可哈希，与 `None`、数字等其它
+Python 类型比较时为 `False`。同一 Scene 的深拷贝或求值副本共享归属。
 
 ## 结构化编译错误
 

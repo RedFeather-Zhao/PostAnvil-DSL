@@ -13,6 +13,7 @@
 #include <compare>
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 #include <optional>
 #include <stdexcept>
 #include <string>
@@ -24,17 +25,20 @@ namespace postanvil {
 
 class Instance;
 class Scene;
+struct SceneIdentity;
 
 using InstId = std::size_t;
 
 /**
  * @brief Scene 内实例的轻量句柄
- * @details id 用于定位实例；cls_name 表示本次访问的类别上下文。
- *          按 ID 查询的句柄没有 cls_name。
+ * @details scene_identity 标识句柄所属的 Scene 谱系；深拷贝和求值副本共享同一标识。
+ *          id 用于定位实例；cls_name 表示本次访问的类别上下文。按 ID 查询的句柄没有 cls_name。
+ *          没有 scene_identity 的句柄是由宿主手工构造的未绑定句柄。
  */
 struct InstanceHandle {
 	InstId id = 0;
 	std::optional<std::string> cls_name;
+	std::shared_ptr<const SceneIdentity> scene_identity;
 
 	[[nodiscard]]
 	explicit operator bool() const noexcept {
@@ -42,7 +46,7 @@ struct InstanceHandle {
 	}
 
 	bool operator==(const InstanceHandle& other) const noexcept {
-		return id == other.id;
+		return id == other.id && scene_identity == other.scene_identity;
 	}
 };
 
