@@ -1,0 +1,3 @@
+# @expect compile_error semantic
+# @expect compile_what_contains "reserved built-in"
+RULE FUNC _AGE_MS() -> NUM { RETURN 1 }

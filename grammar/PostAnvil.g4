@@ -19,6 +19,19 @@ ATTR      : 'ATTR';
 FUNC      : 'FUNC';
 SORT      : 'SORT';
 SELECT    : 'SELECT';
+KW_BY : 'BY';
+KW_WRITE : 'WRITE';
+KW_RESCORE : 'RESCORE';
+KW_FUSE : 'FUSE';
+KW_REPLACE : 'REPLACE';
+KW_CONNECT : 'CONNECT';
+KW_REDUCE : 'REDUCE';
+KW_EMIT : 'EMIT';
+KW_REMEMBER : 'REMEMBER';
+KW_FIELDS : 'FIELDS';
+KW_HISTORY : 'HISTORY';
+KW_STATE : 'STATE';
+KW_NEXT : 'NEXT';
 GROUP     : 'GROUP';
 APPEND    : 'APPEND';
 FROM      : 'FROM';
@@ -129,7 +142,19 @@ declaration
     : importDef
     | exportDef
     | globalDef
+    | rememberDef
+    | stateDef
+    | nextDef
     ;
+
+rememberDef
+    : KW_REMEMBER name=IDENTIFIER FROM class_expr keep=IDENTIFIER depth=NUMBER
+      KW_FIELDS '(' projection (',' projection)* ')'
+    ;
+
+projection : IDENTIFIER (':' type)? ;
+stateDef : KW_STATE type IDENTIFIER '=' (MINUS? NUMBER | STRING | BOOL_LIT) ;
+nextDef : KW_NEXT IDENTIFIER '=' expr ;
 
 importDef
     : IMPORT importItem (',' importItem)*
@@ -193,6 +218,7 @@ rule_
     | append_rule
     | sort_rule
     | select_rule
+    | fuse_rule
     | func_rule
     ;
 
@@ -234,8 +260,22 @@ sort_rule
 // 顺序选择，@KEPT 仅在本规则的 FOR 中可用
 select_rule
     : RULE SELECT class_selector AS candidate=IDENTIFIER
+      (KW_BY expr direction (KW_WRITE dest=IDENTIFIER)?)?
       newlines?
       stmt_block
+    ;
+
+// 先分簇，再决定每簇保留原成员还是生成新实例。
+fuse_rule
+    : RULE KW_FUSE source=class_expr (KW_REPLACE | APPEND dest=class_expr)
+      newlines? LCURLY newlines?
+      KW_CONNECT '(' left=IDENTIFIER ',' right=IDENTIFIER ')' newlines? link=stmt_block newlines?
+      KW_REDUCE newlines? reduce=stmt_block newlines? RCURLY
+    ;
+
+emit_box
+    : KW_EMIT constructor=IDENTIFIER '(' newlines? expr (',' newlines? expr)* newlines? ')'
+      (mask=IDENTIFIER policy=IDENTIFIER)?
     ;
 
 // FUNC 规则
@@ -271,6 +311,8 @@ statement
     | forStmt                       # StmtFor
     | expr                          # StmtExpr
     | RETURN expr                   # StmtReturn
+    | KW_RESCORE IDENTIFIER '=' expr # StmtRescore
+    | emit_box                      # StmtEmit
     | (BREAK | CONTINUE)            # StmtLoopControl
     ;
 
@@ -333,7 +375,8 @@ class_group
     ;
 
 for_source
-    : ALL_INST
+    : KW_HISTORY '(' history=IDENTIFIER ',' offset=NUMBER ')'
+    | ALL_INST
     | expr
     | class_group
     ;

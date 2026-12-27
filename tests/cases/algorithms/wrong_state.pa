@@ -1,0 +1,5 @@
+# @description 非法用法在编译阶段被拒绝。
+# @expect compile_error semantic
+# @expect compile_what_contains "Use NEXT"
+STATE NUM n = 0
+n = 1

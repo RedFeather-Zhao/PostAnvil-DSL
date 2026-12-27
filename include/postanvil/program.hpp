@@ -32,8 +32,13 @@ public:
 	 * @param scene 输入场景
 	 * @return Scene 评估结果场景
 	 */
-	Scene evaluate(const Scene& scene) const {
+	Scene evaluate(const Scene& scene, const StreamState* previous = nullptr,
+		StreamState* next = nullptr, std::uint64_t timestamp_us = 0) const {
+		if (needs_session && (!previous || !next)) throw PARuntimeError("This program requires a Session");
 		EvaluationContext ctx(scene);
+		ctx.previous = previous;
+		ctx.next = next;
+		ctx.timestamp_us = timestamp_us;
 		ctx.functions = functions;
 
 		for (size_t i = 0; i < operators.size(); i++) {
@@ -52,6 +57,7 @@ public:
 		return std::move(ctx.scene);
 	}
 
+	bool needs_session = false;
 	std::vector<std::unique_ptr<SceneOperator>> operators;	// 算子执行序列
 	detail::str_map<FunctionInfo> functions;				// 函数注册表
 };

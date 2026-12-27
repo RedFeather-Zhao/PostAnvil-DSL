@@ -94,7 +94,7 @@ double confidence = result.inst_at(id).conf();
 同一 ID 可以同时存在于多个类别中，但始终指向 Scene 中的同一个 `Instance`。类别操作只
 改变成员关系，不会隐式复制检测框。
 
-`InstanceHandle` 相等同时要求 Scene 谱系相同和 `id` 相同；`cls_name` 只是访问上下文，
+`InstanceHandle` 相等要求 Scene 谱系、创建标识和 `id` 均相同；`cls_name` 只是访问上下文，
 不参与相等。独立构造的 Scene 即使有相同 id，句柄也不可互换，跨谱系读写或加入类别会抛出
 `PARuntimeError`。Scene 深拷贝和 `Program::evaluate` 的输入/结果副本共享同一谱系。
 宿主直接聚合构造且未带归属令牌的句柄按当前 Scene 解释，属于兼容性的低级用法。
@@ -115,6 +115,13 @@ Scene 的公开方法按职责统一使用 `img_*`、`cls_*` 和 `inst_*` 前缀
   `PARuntimeError`。
 - 类别名以及实例、类别、图像属性名在 C++ 核心 API 中不区分大小写，并统一规范化为大写；`io_import` / `io_export` 的宿主名称仍按原拼写匹配，注入变量时建议直接使用大写键。
 - `Program` 只支持移动，不支持复制；应在需要重复处理多个场景时复用同一已编译程序。
+
+## 逐帧执行
+
+0.9 更改了句柄与程序内部布局，升级时请使用配套的头文件和库重新编译。
+每路视频只创建一次 `auto camera = program.session("front");`，逐帧调用
+`auto result = camera.step(input, frame_id, timestamp_us);`。会话持有编译结果，允许原程序先销毁。
+调用 `camera.reset();` 可以开始一段新视频。时间和重试规则见[跨帧确认](../dsl/algorithms.md)。
 
 ---
 

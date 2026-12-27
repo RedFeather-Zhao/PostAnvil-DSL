@@ -18,18 +18,18 @@ PostAnvil 只使用一个数据对象名称：`Instance`。
 - Scene 的私有实例表保存全部 `Instance`，数组下标就是 `InstId`。
 - 第 0 项是 dummy；真实实例的 ID 从 1 开始，按添加顺序增长。
 - Scene 的私有类别关系表保存 `cls_name -> InstId 列表`，不保存 `Instance` 副本。
-- `InstanceHandle` 保存 `id`、可选的 `cls_name` 访问上下文和 Scene 谱系身份；它不拥有、也不复制 `Instance`。
+- `InstanceHandle` 保存 `id`、可选的 `cls_name` 访问上下文、Scene 谱系和实例创建标识；它不拥有、也不复制 `Instance`。
 
 实例表使用 `std::vector<std::unique_ptr<Instance>>`。Scene 是实例生命周期的唯一管理者；vector 扩容只移动 `unique_ptr`，不会移动已有 `Instance`。Scene 复制时深复制实例，不会让两个 Scene 共享可变状态。
 
 Scene 谱系身份是独立的不透明令牌：独立构造的 Scene 令牌不同；深拷贝、`Program::evaluate`
-的输入副本和结果 Scene 共享同一令牌。句柄相等必须同时满足“同一 Scene 谱系 + 同一 id”，
+的输入副本和结果 Scene 共享同一令牌。句柄相等必须同时满足“同一 Scene 谱系 + 同一 id + 同一创建标识”，
 `cls_name` 只是访问上下文，不参与相等或哈希。带归属的句柄被另一条 Scene 谱系解析实例时
 抛出 `PARuntimeError`；宿主手工构造、没有归属令牌的句柄仍按当前 Scene 解释以保持兼容。
 
 同一谱系的多个副本各自按实例表长度分配新 ID。若复制后分别添加实例，两个新增实例
-可能得到相等的句柄。此时解引用会读取当前副本中的实例。跨副本共享句柄时，建议只共享
-复制前已经存在的实例句柄。
+即使 ID 相同，创建标识也不同。两个句柄不相等，互相解引用会抛出 `PARuntimeError`。
+复制前已经存在的实例保留创建标识，可以跨副本共享句柄。
 
 ## ID、类别和内存
 
@@ -88,7 +88,9 @@ RULE SORT "person" {
 - `ALL_INST` 是内置类别。Scene 每次创建实例时都会把新的稳定 ID 加入该类别，因此它初始覆盖全部传入实例。
 - 所有 `@` 开头名称均保留给内置和未来命名类别组；未知组在编译期报错。
 
-所有算子都只处理类别及其 ID 视图，不存在 DSL 直接操作实例表的语义。`FILTER ALL_INST`
+`FUSE` 每次执行 `EMIT` 都创建新 ID，记录来源 ID，并加入 `ALL_INST`。
+`REPLACE` 只改源类别的成员列表，原实例和其他类别上的成员关系不受影响。
+`FILTER ALL_INST`
 只替换该内置类别的成员列表；`SORT ALL_INST` 只重排该列表。它们都不删除实例、不改变稳定 ID，也不隐式修改其他类别。
 `@ALL_CLASS` 展开时排除 `ALL_INST`，避免内置类别造成重复处理。
 

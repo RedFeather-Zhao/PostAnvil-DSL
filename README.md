@@ -1,7 +1,20 @@
 ﻿# PostAnvil
 
-PostAnvil 是一个面向目标检测与实例分割结果的轻量级规则引擎。检测模型负责发现目标，PostAnvil
-负责按照业务规则对目标进行筛选、分组、追加、排序和属性计算，再把结果交给应用程序。
+**让模型找目标，用几行规则决定最后显示什么。** PostAnvil 可以处理目标检测框和实例分割轮廓。
+把规则写进 `.pa` 文件，调整去重、合并和视频筛选方式时，无需重新训练模型。
+
+## 0.9 开发版能帮你做什么
+
+| 遇到的情况 | 可以怎么做 | 可运行的规则 |
+|---|---|---|
+| 两个人的框重叠，轮廓却分得很开 | 用 YOLO-seg 的实际像素判断重叠，减少误删 | [按轮廓去重](examples/mask_nms.pa) |
+| 同一目标附近挤着几个候选框 | 先降低重复框的分数，再选下一个最可信的框 | [Soft-NMS](examples/soft_nms.pa) |
+| 想把多次检测合成一个更有代表性的框 | 让高分框对位置的影响更大，原框可以保留或替换 | [合并检测框](examples/fuse_boxes.pa) |
+| 视频中偶尔闪过误检 | 同一跟踪编号在最近三帧里出现两次才显示 | [跨帧确认](examples/stable_tracks.pa) |
+
+安装[从本分支构建的 Python 包](docs/development/python-package.md)后，在仓库根目录运行
+`python examples/demo.py`。无需下载模型，即可看到同一组框如何从三个变成两个或一个，
+以及目标漏检一帧后的显示结果。详见[示例讲解](docs/dsl/algorithms.md)。
 
 ![PostAnvil 技术流程](docs/assets/postanvil-technical-flow.png)
 

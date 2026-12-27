@@ -30,4 +30,24 @@ RULE SELECT ALL_INST AS candidate {
 	Assert::IsTrue(!out.inst_at(a.id).has_mask());
 	Assert::IsTrue(scene.inst_at(a.id).mask().at(64, 0));
 	Assert::AreEqual(32.5, scene.inst_at(a.id).mask().cx(), 1e-9);
+
+	// 跨越第 64 位，第二张掩码新增一个像素并重复已有像素。
+	pixels[0] = pixels[64] = 0;
+	pixels[1] = 1;
+	scene.inst_set_mask(a, Mask(65, 1, pixels));
+	pixels[64] = 1;
+	scene.inst_set_mask(b, Mask(65, 1, pixels));
+	scene.cls_add_inst("person", a);
+	scene.cls_add_inst("person", b);
+	auto fused = Compiler{}.compile(R"(
+RULE FUSE "person" REPLACE {
+    CONNECT (a, b) { RETURN TRUE }
+    REDUCE { EMIT BOX(0, 0, 65, 1, 0.9) MASK UNION }
+}
+)").evaluate(scene);
+	const auto& combined = fused.inst_at(3).mask();
+	Assert::AreEqual<std::size_t>(2, combined.area());
+	Assert::AreEqual(33.0, combined.cx(), 1e-9);
+	Assert::IsTrue(combined.at(64, 0) && !fused.inst_at(1).mask().at(64, 0));
+	Assert::IsTrue(fused.inst_at(3).parents() == Scene::InstIdList{1, 2});
 }

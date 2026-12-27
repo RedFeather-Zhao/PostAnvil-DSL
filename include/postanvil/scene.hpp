@@ -186,6 +186,8 @@ public:
 		if (instance.has_mask()) require_mask_size(instance.mask());
 		const auto id = m_insts.size();
 		instance.set_id(id);
+		instance.m_creation = std::make_shared<InstanceIdentity>();
+		instance.m_parents.clear();
 		m_insts.emplace_back(std::make_unique<Instance>(std::move(instance)));
 		try {
 			m_cls_insts.find(ALL_INST_CLASS)->second.emplace_back(id);
@@ -351,6 +353,16 @@ public:
 	void inst_clear_mask(const InstanceHandle& handle) {
 		require_handle_owner(handle);
 		inst_at(handle.id).m_mask.reset();
+	}
+
+	// 融合总是创建新实例。原成员仍可通过旧句柄访问。
+	InstanceHandle inst_fuse(Instance instance, const InstIdList& parents) {
+		if (parents.size() < 2) throw PARuntimeError("Fusion needs at least two parents");
+		for (auto id : parents) inst_require(id);
+		auto ids = parents;
+		auto h = inst_add(std::move(instance));
+		inst_at(h.id).m_parents = std::move(ids);
+		return h;
 	}
 
 	// ===================== Classes =====================
@@ -670,7 +682,7 @@ private:
 	InstanceHandle make_handle(
 		InstId id,
 		std::optional<std::string> cls_name = std::nullopt) const {
-		return InstanceHandle{ id, std::move(cls_name), m_identity };
+		return InstanceHandle{ id, std::move(cls_name), m_identity, inst_at(id).m_creation };
 	}
 
 	/**
@@ -679,6 +691,12 @@ private:
 	void require_handle_owner(const InstanceHandle& handle) const {
 		if (handle.scene_identity && handle.scene_identity != m_identity) {
 			throw PARuntimeError("Instance handle belongs to a different Scene");
+		}
+		if (handle.scene_identity && handle.creation != inst_at(handle.id).m_creation) {
+			throw PARuntimeError("Instance handle belongs to a different Scene branch");
+		}
+		if (!handle.scene_identity && handle.creation) {
+			throw PARuntimeError("Incomplete instance handle");
 		}
 	}
 

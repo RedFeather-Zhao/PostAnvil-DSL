@@ -1,0 +1,4 @@
+# @description 非法用法在编译阶段被拒绝。
+# @expect compile_error semantic
+# @expect compile_what_contains "Unknown history"
+RULE FUNC f() -> BOOL { FOR old IN HISTORY(foo,1) { RETURN TRUE } }

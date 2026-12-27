@@ -12,6 +12,7 @@ from ._postanvil import (  # noqa: F401
     PARuntimeError,
     Program,
     Scene,
+    Session,
     __version__,
     compile,
 )
@@ -33,6 +34,7 @@ __all__ = [
     "PARuntimeError",
     "Program",
     "Scene",
+    "Session",
     "__version__",
     "apply_ultralytics",
     "compile",

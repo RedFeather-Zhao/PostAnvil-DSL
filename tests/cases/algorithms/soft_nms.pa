@@ -1,0 +1,17 @@
+# @description A 先降低 B 的分数，C 再次降低 B，最后只剩 A 和 C。
+# @instance PERSON 0 0 10 10 0.90
+# @instance PERSON 2 0 10 10 0.85
+# @instance PERSON 4 0 10 10 0.80
+# @expect ids PERSON 1 3
+# @expect by_id_num 2 CONF 0.85
+# 重叠的框先降分，每轮重新选最高分。最终保留分数不低于 0.1 的人。
+RULE SELECT "person" AS best BY self.conf DESC WRITE conf {
+    IF _SCORE(best) < 0.1 { RETURN FALSE }
+    FOR other IN @PENDING {
+        NUM overlap = _IOU(best, other)
+        IF overlap > 0.6 {
+            RESCORE other = _SCORE(other) * (1 - overlap)
+        }
+    }
+    RETURN TRUE
+}

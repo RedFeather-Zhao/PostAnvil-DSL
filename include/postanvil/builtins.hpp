@@ -220,6 +220,14 @@ inline void register_builtin_functions(detail::str_map<FunctionInfo>& functions)
 		})
 	);
 
+	add("_SCORE", make_builtin(T_NUM, { T_INST },
+		[](const std::vector<Val>& args, EvaluationContext& ctx) -> Val {
+			const auto id = instance_arg(args, 0, ctx).id();
+			const auto it = ctx.scores.find(id);
+			if (it == ctx.scores.end()) throw PARuntimeError("_SCORE requires a candidate in dynamic SELECT");
+			return it->second;
+		}));
+
 	const auto mask_pair = [&add](std::string name, Type result, auto operation) {
 		add(std::move(name), make_builtin(result, { T_INST, T_INST },
 			[operation](const std::vector<Val>& args, EvaluationContext& ctx) -> Val {

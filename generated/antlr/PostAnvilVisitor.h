@@ -25,6 +25,14 @@ public:
 
     virtual std::any visitDeclaration(PostAnvilParser::DeclarationContext *context) = 0;
 
+    virtual std::any visitRememberDef(PostAnvilParser::RememberDefContext *context) = 0;
+
+    virtual std::any visitProjection(PostAnvilParser::ProjectionContext *context) = 0;
+
+    virtual std::any visitStateDef(PostAnvilParser::StateDefContext *context) = 0;
+
+    virtual std::any visitNextDef(PostAnvilParser::NextDefContext *context) = 0;
+
     virtual std::any visitImportDef(PostAnvilParser::ImportDefContext *context) = 0;
 
     virtual std::any visitImportItem(PostAnvilParser::ImportItemContext *context) = 0;
@@ -59,6 +67,10 @@ public:
 
     virtual std::any visitSelect_rule(PostAnvilParser::Select_ruleContext *context) = 0;
 
+    virtual std::any visitFuse_rule(PostAnvilParser::Fuse_ruleContext *context) = 0;
+
+    virtual std::any visitEmit_box(PostAnvilParser::Emit_boxContext *context) = 0;
+
     virtual std::any visitFunc_rule(PostAnvilParser::Func_ruleContext *context) = 0;
 
     virtual std::any visitAttr_def(PostAnvilParser::Attr_defContext *context) = 0;
@@ -82,6 +94,10 @@ public:
     virtual std::any visitStmtExpr(PostAnvilParser::StmtExprContext *context) = 0;
 
     virtual std::any visitStmtReturn(PostAnvilParser::StmtReturnContext *context) = 0;
+
+    virtual std::any visitStmtRescore(PostAnvilParser::StmtRescoreContext *context) = 0;
+
+    virtual std::any visitStmtEmit(PostAnvilParser::StmtEmitContext *context) = 0;
 
     virtual std::any visitStmtLoopControl(PostAnvilParser::StmtLoopControlContext *context) = 0;
 

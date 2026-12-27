@@ -183,19 +183,11 @@ Java_org_postanvil_NativeBridge_destroyProgram(JNIEnv*, jclass, jlong handle)
     delete program_from_handle(handle);
 }
 
-extern "C" JNIEXPORT jobject JNICALL
-Java_org_postanvil_NativeBridge_evaluate(
-    JNIEnv* env,
-    jclass,
-    jlong handle,
-    jdouble image_width,
-    jdouble image_height,
-    jobjectArray classes,
-    jdoubleArray boxes)
+template<class Evaluate>
+static jobject evaluate_scene(JNIEnv* env, jdouble image_width, jdouble image_height,
+                              jobjectArray classes, jdoubleArray boxes, Evaluate evaluate)
 {
     try {
-        Program* const program = program_from_handle(handle);
-        if (program == nullptr) throw std::invalid_argument("Program handle is null");
         if (classes == nullptr) throw std::invalid_argument("classes must not be null");
         if (boxes == nullptr) throw std::invalid_argument("boxes must not be null");
 
@@ -239,7 +231,7 @@ Java_org_postanvil_NativeBridge_evaluate(
             scene.cls_add_inst(cls_name, handle.id);
         }
 
-        return make_scene_result(env, program->evaluate(scene));
+        return make_scene_result(env, evaluate(scene));
     }
     catch (const std::invalid_argument& error) {
         throw_java(env, "java/lang/IllegalArgumentException", error.what());
@@ -253,4 +245,60 @@ Java_org_postanvil_NativeBridge_evaluate(
         throw_java(env, "java/lang/RuntimeException", error.what());
         return nullptr;
     }
+}
+
+extern "C" JNIEXPORT jobject JNICALL
+Java_org_postanvil_NativeBridge_evaluate(
+    JNIEnv* env,
+    jclass,
+    jlong handle,
+    jdouble image_width,
+    jdouble image_height,
+    jobjectArray classes,
+    jdoubleArray boxes)
+{
+    return evaluate_scene(env, image_width, image_height, classes, boxes, [&](const postanvil::Scene& scene) {
+        auto* program = program_from_handle(handle);
+        if (!program) throw std::invalid_argument("Program handle is null");
+        return program->evaluate(scene);
+    });
+}
+
+extern "C" JNIEXPORT jlong JNICALL
+Java_org_postanvil_NativeBridge_createSession(JNIEnv* env, jclass, jlong handle, jstring stream)
+{
+    try {
+        auto name = to_utf8(env, stream);
+        if (env->ExceptionCheck()) return 0;
+        auto session = program_from_handle(handle)->session(std::move(name));
+        return reinterpret_cast<jlong>(new postanvil::Session(std::move(session)));
+    } catch (const std::exception& e) {
+        throw_java(env, "java/lang/IllegalStateException", e.what());
+        return 0;
+    }
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_org_postanvil_NativeBridge_destroySession(JNIEnv*, jclass, jlong handle)
+{
+    delete reinterpret_cast<postanvil::Session*>(handle);
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_org_postanvil_NativeBridge_resetSession(JNIEnv* env, jclass, jlong handle)
+{
+    try {
+        reinterpret_cast<postanvil::Session*>(handle)->reset();
+    } catch (const std::exception& e) {
+        throw_java(env, "java/lang/IllegalStateException", e.what());
+    }
+}
+
+extern "C" JNIEXPORT jobject JNICALL
+Java_org_postanvil_NativeBridge_stepSession(JNIEnv* env, jclass, jlong handle, jlong frame, jlong time,
+    jdouble width, jdouble height, jobjectArray classes, jdoubleArray boxes)
+{
+    return evaluate_scene(env, width, height, classes, boxes, [&](const postanvil::Scene& scene) {
+        return reinterpret_cast<postanvil::Session*>(handle)->step(scene, frame, time);
+    });
 }

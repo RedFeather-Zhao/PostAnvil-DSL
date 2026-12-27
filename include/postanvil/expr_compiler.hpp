@@ -632,6 +632,7 @@ private:
 			report_semantic_error(std::format("Undefined variable: {}", var), ctx);
 		}
 
+		if (var_type == Type::T_HISTORY) report_semantic_error("A history row cannot escape its loop", ctx);
 		return {
 			[var](EvaluationContext& ctx) -> Val {
 				// 使用 get_var 查找局部/全局
@@ -712,6 +713,12 @@ private:
 			Type object_type = Type::T_ANY;
 			if (!m_type_scope || !m_type_scope->lookup(object, object_type)) {
 				report_semantic_error(std::format("Undefined object variable: {}", object), ctx);
+			}
+			if (object_type == Type::T_HISTORY) {
+				auto key = object + "." + prop;
+				Type type;
+				if (!m_type_scope->lookup(key, type)) report_semantic_error("Field not captured by REMEMBER", ctx);
+				return {[key](EvaluationContext& ctx) { return ctx.get_var(key); }, type};
 			}
 			if (!type_compatible(object_type, Type::T_INST) &&
 				!type_compatible(object_type, Type::T_STR)) {
@@ -826,6 +833,14 @@ private:
 	TypedExpr compileFuncCall(::PostAnvilParser::Func_callContext* ctx) {
 		std::string func_name = utils::get_upper_text(ctx->IDENTIFIER());
 
+		if (func_name == "_AGE_MS") {
+			Type type;
+			auto name = ctx->expr().size() == 1 ? utils::get_upper_text(ctx->expr(0)) : "";
+			if (!m_type_scope->lookup(name, type) || type != Type::T_HISTORY) {
+				report_semantic_error("_AGE_MS expects a HISTORY row", ctx);
+			}
+			return {[name](EvaluationContext& ctx) { return ctx.get_var(name + ".$age"); }, Type::T_NUM};
+		}
 		// 编译参数列表
 		std::vector<TypedExpr> arg_exprs;
 		for (auto* expr_ctx : ctx->expr()) {

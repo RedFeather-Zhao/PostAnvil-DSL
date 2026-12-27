@@ -1,0 +1,13 @@
+# @description 拒绝的候选不能改变其余分数。
+# @instance PERSON 0 0 10 10 0.90
+# @instance PERSON 2 0 10 10 0.85
+# @instance PERSON 4 0 10 10 0.80
+# @expect ids PERSON 2 3
+# @expect by_id_num 2 CONF 0.85
+RULE SELECT "person" AS c BY self.conf DESC WRITE conf {
+    IF c.id == 1 {
+        FOR p IN @PENDING { RESCORE p = 0 }
+        RETURN FALSE
+    }
+    RETURN _SCORE(c) > 0.1
+}

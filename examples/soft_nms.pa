@@ -1,0 +1,11 @@
+# 重叠的框先降分，每轮重新选最高分。最终保留分数不低于 0.1 的人。
+RULE SELECT "person" AS best BY self.conf DESC WRITE conf {
+    IF _SCORE(best) < 0.1 { RETURN FALSE }
+    FOR other IN @PENDING {
+        NUM overlap = _IOU(best, other)
+        IF overlap > 0.6 {
+            RESCORE other = _SCORE(other) * (1 - overlap)
+        }
+    }
+    RETURN TRUE
+}

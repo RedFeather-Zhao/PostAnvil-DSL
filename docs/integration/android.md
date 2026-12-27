@@ -274,6 +274,14 @@ Java 层对 `source`、`classes`、`boxes`、`outputClasses` 和 `classes` 中�
 `RuntimeException`。当前 Android 轻量绑定专注检测框输入和类别成员输出，暂未提供 Mask 输入，尚未暴露
 `IMPORT` / `EXPORT`、动态属性和类别属性；需要这些能力时应使用 C++ 或 Python API。
 
+## 连续处理视频
+
+用 `program.session("front")` 为每路视频创建一个 `NativeBridge.Session`。
+每帧调用 `session.step(frameId, timestampUs, width, height, classes, boxes)`。
+会话实现了 `AutoCloseable`，可配合 try-with-resources 使用。切换视频时调用 `reset()`。
+Java 入口可用 `STATE` 计数或按框位置读取历史，当前无法传入跟踪编号和分割掩码。
+参见[可执行示例](../../bindings/android/tests/SessionSmoke.java)和[跨帧规则](../dsl/algorithms.md)。
+
 ---
 
 上一篇：[Python 接入](python.md) · [返回文档中心](../README.md)

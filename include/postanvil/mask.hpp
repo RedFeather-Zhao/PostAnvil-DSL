@@ -53,6 +53,24 @@ public:
 		return count;
 	}
 
+	// 仅扫描新增的前景像素，同时更新面积和质心。
+	void merge(const Mask& other) {
+		if (m_width != other.m_width || m_height != other.m_height) {
+			throw PARuntimeError("Mask dimensions differ");
+		}
+		for (std::size_t i = 0; i < m_bits.size(); ++i) {
+			auto added = other.m_bits[i] & ~m_bits[i];
+			m_bits[i] |= added;
+			m_area += std::popcount(added);
+			while (added) {
+				const auto index = i * 64 + std::countr_zero(added);
+				m_sum_x += index % m_width + 0.5;
+				m_sum_y += index / m_width + 0.5;
+				added &= added - 1;
+			}
+		}
+	}
+
 	[[nodiscard]] std::vector<std::uint8_t> pixels() const {
 		std::vector<std::uint8_t> result(std::size_t(m_width) * m_height);
 		for (std::size_t i = 0; i < result.size(); ++i) {

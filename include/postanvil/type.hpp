@@ -27,12 +27,14 @@ namespace postanvil {
 class Instance;
 class Scene;
 struct SceneIdentity;
+struct InstanceIdentity final {};
 
 using InstId = std::size_t;
 
 /**
  * @brief Scene 内实例的轻量句柄
  * @details scene_identity 标识句柄所属的 Scene 谱系；深拷贝和求值副本共享同一标识。
+ *          creation 区分同一谱系的分支中独立创建的同号实例。
  *          id 用于定位实例；cls_name 表示本次访问的类别上下文。按 ID 查询的句柄没有 cls_name。
  *          没有 scene_identity 的句柄是由宿主手工构造的未绑定句柄。
  */
@@ -40,6 +42,7 @@ struct InstanceHandle {
 	InstId id = 0;
 	std::optional<std::string> cls_name;
 	std::shared_ptr<const SceneIdentity> scene_identity;
+	std::shared_ptr<const InstanceIdentity> creation;
 
 	[[nodiscard]]
 	explicit operator bool() const noexcept {
@@ -47,7 +50,7 @@ struct InstanceHandle {
 	}
 
 	bool operator==(const InstanceHandle& other) const noexcept {
-		return id == other.id && scene_identity == other.scene_identity;
+		return id == other.id && scene_identity == other.scene_identity && creation == other.creation;
 	}
 };
 
@@ -67,6 +70,7 @@ enum class Type : std::uint32_t
 	T_STR	= 0b0000'0000'0000'0010,
 	T_BOOL	= 0b0000'0000'0000'0100,
 	T_INST	= 0b0000'0000'0000'1000,
+	T_HISTORY = 0b0000'0000'0001'0000, // 仅编译期的循环记录，不能存入 Val
 };
 
 /**
@@ -111,8 +115,7 @@ constexpr bool type_strict_equal(Type lhs, Type rhs)
 [[nodiscard]]
 constexpr bool is_primitive_type(Type t)
 {
-	return !type_strict_equal(t, Type::T_ANY) &&
-		!type_strict_equal(t, Type::T_ERROR);
+	return t == Type::T_NUM || t == Type::T_STR || t == Type::T_BOOL || t == Type::T_INST;
 }
 
 /**
@@ -145,6 +148,7 @@ inline const char* type_name(Type t)
 	case T_INST:    return "INST";
 	case T_ANY:     return "ANY";
 	case T_ERROR:   return "ERROR";
+	case T_HISTORY: return "HISTORY";
 	default:        return "UNKNOWN_TYPE";
 	}
 }

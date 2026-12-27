@@ -88,6 +88,9 @@ public:
 		return area() / (image_width * image_height);
 	}
 
+	[[nodiscard]] const std::vector<InstId>& parents() const noexcept { return m_parents; }
+	static bool is_builtin(std::string_view key) { return s_builtin_props.contains(key); }
+	[[nodiscard]] bool has_prop(std::string_view key) const { return m_props.contains(key); }
 	[[nodiscard]] bool has_mask() const noexcept { return bool(m_mask); }
 	[[nodiscard]] const Mask& mask() const {
 		if (!m_mask) throw PARuntimeError("Instance has no mask");
@@ -154,6 +157,8 @@ public:
 private:
 
 	friend class Scene;
+	std::shared_ptr<const InstanceIdentity> m_creation;
+	std::vector<InstId> m_parents;
 	std::shared_ptr<const Mask> m_mask;
 	void set_id(InstId id) noexcept {
 		m_id = id;

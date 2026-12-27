@@ -25,6 +25,18 @@ public:
   virtual void enterDeclaration(PostAnvilParser::DeclarationContext * /*ctx*/) override { }
   virtual void exitDeclaration(PostAnvilParser::DeclarationContext * /*ctx*/) override { }
 
+  virtual void enterRememberDef(PostAnvilParser::RememberDefContext * /*ctx*/) override { }
+  virtual void exitRememberDef(PostAnvilParser::RememberDefContext * /*ctx*/) override { }
+
+  virtual void enterProjection(PostAnvilParser::ProjectionContext * /*ctx*/) override { }
+  virtual void exitProjection(PostAnvilParser::ProjectionContext * /*ctx*/) override { }
+
+  virtual void enterStateDef(PostAnvilParser::StateDefContext * /*ctx*/) override { }
+  virtual void exitStateDef(PostAnvilParser::StateDefContext * /*ctx*/) override { }
+
+  virtual void enterNextDef(PostAnvilParser::NextDefContext * /*ctx*/) override { }
+  virtual void exitNextDef(PostAnvilParser::NextDefContext * /*ctx*/) override { }
+
   virtual void enterImportDef(PostAnvilParser::ImportDefContext * /*ctx*/) override { }
   virtual void exitImportDef(PostAnvilParser::ImportDefContext * /*ctx*/) override { }
 
@@ -76,6 +88,12 @@ public:
   virtual void enterSelect_rule(PostAnvilParser::Select_ruleContext * /*ctx*/) override { }
   virtual void exitSelect_rule(PostAnvilParser::Select_ruleContext * /*ctx*/) override { }
 
+  virtual void enterFuse_rule(PostAnvilParser::Fuse_ruleContext * /*ctx*/) override { }
+  virtual void exitFuse_rule(PostAnvilParser::Fuse_ruleContext * /*ctx*/) override { }
+
+  virtual void enterEmit_box(PostAnvilParser::Emit_boxContext * /*ctx*/) override { }
+  virtual void exitEmit_box(PostAnvilParser::Emit_boxContext * /*ctx*/) override { }
+
   virtual void enterFunc_rule(PostAnvilParser::Func_ruleContext * /*ctx*/) override { }
   virtual void exitFunc_rule(PostAnvilParser::Func_ruleContext * /*ctx*/) override { }
 
@@ -111,6 +129,12 @@ public:
 
   virtual void enterStmtReturn(PostAnvilParser::StmtReturnContext * /*ctx*/) override { }
   virtual void exitStmtReturn(PostAnvilParser::StmtReturnContext * /*ctx*/) override { }
+
+  virtual void enterStmtRescore(PostAnvilParser::StmtRescoreContext * /*ctx*/) override { }
+  virtual void exitStmtRescore(PostAnvilParser::StmtRescoreContext * /*ctx*/) override { }
+
+  virtual void enterStmtEmit(PostAnvilParser::StmtEmitContext * /*ctx*/) override { }
+  virtual void exitStmtEmit(PostAnvilParser::StmtEmitContext * /*ctx*/) override { }
 
   virtual void enterStmtLoopControl(PostAnvilParser::StmtLoopControlContext * /*ctx*/) override { }
   virtual void exitStmtLoopControl(PostAnvilParser::StmtLoopControlContext * /*ctx*/) override { }

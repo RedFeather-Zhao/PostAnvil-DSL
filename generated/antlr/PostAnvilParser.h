@@ -13,31 +13,35 @@ class  PostAnvilParser : public antlr4::Parser {
 public:
   enum {
     T__0 = 1, RULE = 2, FILTER = 3, ATTR = 4, FUNC = 5, SORT = 6, SELECT = 7,
-    GROUP = 8, APPEND = 9, FROM = 10, IMPORT = 11, EXPORT = 12, AS = 13,
-    AND = 14, OR = 15, NOT = 16, BOOL_LIT = 17, SELF = 18, NUM = 19, STR = 20,
-    BOOL = 21, INST = 22, ANY = 23, ALL_INST = 24, RETURN = 25, BREAK = 26,
-    CONTINUE = 27, IF = 28, ELIF = 29, ELSE = 30, FOR = 31, IN = 32, ASC = 33,
-    DESC = 34, LCURLY = 35, RCURLY = 36, ARROW = 37, PLUS = 38, MINUS = 39,
-    STAR = 40, SLASH = 41, LT = 42, GT = 43, LE = 44, GE = 45, EQ = 46,
-    NE = 47, DOT = 48, LPAREN = 49, RPAREN = 50, COMMA = 51, ASSIGN = 52,
-    AT = 53, NUMBER = 54, STRING = 55, IDENTIFIER = 56, WS = 57, LINE_CONTINUATION = 58,
-    NEWLINE = 59, COMMENT = 60
+    KW_BY = 8, KW_WRITE = 9, KW_RESCORE = 10, KW_FUSE = 11, KW_REPLACE = 12,
+    KW_CONNECT = 13, KW_REDUCE = 14, KW_EMIT = 15, KW_REMEMBER = 16, KW_FIELDS = 17,
+    KW_HISTORY = 18, KW_STATE = 19, KW_NEXT = 20, GROUP = 21, APPEND = 22,
+    FROM = 23, IMPORT = 24, EXPORT = 25, AS = 26, AND = 27, OR = 28, NOT = 29,
+    BOOL_LIT = 30, SELF = 31, NUM = 32, STR = 33, BOOL = 34, INST = 35,
+    ANY = 36, ALL_INST = 37, RETURN = 38, BREAK = 39, CONTINUE = 40, IF = 41,
+    ELIF = 42, ELSE = 43, FOR = 44, IN = 45, ASC = 46, DESC = 47, LCURLY = 48,
+    RCURLY = 49, ARROW = 50, PLUS = 51, MINUS = 52, STAR = 53, SLASH = 54,
+    LT = 55, GT = 56, LE = 57, GE = 58, EQ = 59, NE = 60, DOT = 61, LPAREN = 62,
+    RPAREN = 63, COMMA = 64, ASSIGN = 65, AT = 66, NUMBER = 67, STRING = 68,
+    IDENTIFIER = 69, WS = 70, LINE_CONTINUATION = 71, NEWLINE = 72, COMMENT = 73
   };
 
   enum {
-    RuleProgram = 0, RuleNewlines = 1, RuleDeclaration = 2, RuleImportDef = 3, 
-    RuleImportItem = 4, RuleExportDef = 5, RuleExportItem = 6, RuleGlobalDef = 7, 
-    RuleType = 8, RuleCondition_block = 9, RuleAttr_block = 10, RuleSort_block = 11, 
-    RuleStmt_block = 12, RuleRule_ = 13, RuleFilter_rule = 14, RuleAttr_rule = 15, 
-    RuleGroup_rule = 16, RuleAppend_rule = 17, RuleSort_rule = 18, RuleSelect_rule = 19,
-    RuleFunc_rule = 20, RuleAttr_def = 21, RuleAttr_lvalue = 22, RuleTyped_params = 23,
-    RuleTyped_param = 24, RuleStatement = 25, RuleIfStmt = 26, RuleIfBranch = 27,
-    RuleElifBranch = 28, RuleElseBranch = 29, RuleForStmt = 30, RuleSort_key = 31,
-    RuleDirection = 32, RuleClass_expr = 33, RuleClass_selector = 34, RuleClass_group = 35,
-    RuleFor_source = 36, RuleBool_expr = 37, RuleExpr = 38, RuleOr_expr = 39,
-    RuleAnd_expr = 40, RuleNot_expr = 41, RuleCmp_expr = 42, RuleAdd_expr = 43,
-    RuleMul_expr = 44, RuleUnary_expr = 45, RulePrimary = 46, RuleFunc_call = 47,
-    RuleAttribute = 48, RuleComp_op = 49, RuleAdd_op = 50, RuleMul_op = 51
+    RuleProgram = 0, RuleNewlines = 1, RuleDeclaration = 2, RuleRememberDef = 3,
+    RuleProjection = 4, RuleStateDef = 5, RuleNextDef = 6, RuleImportDef = 7,
+    RuleImportItem = 8, RuleExportDef = 9, RuleExportItem = 10, RuleGlobalDef = 11,
+    RuleType = 12, RuleCondition_block = 13, RuleAttr_block = 14, RuleSort_block = 15,
+    RuleStmt_block = 16, RuleRule_ = 17, RuleFilter_rule = 18, RuleAttr_rule = 19,
+    RuleGroup_rule = 20, RuleAppend_rule = 21, RuleSort_rule = 22, RuleSelect_rule = 23,
+    RuleFuse_rule = 24, RuleEmit_box = 25, RuleFunc_rule = 26, RuleAttr_def = 27,
+    RuleAttr_lvalue = 28, RuleTyped_params = 29, RuleTyped_param = 30, RuleStatement = 31,
+    RuleIfStmt = 32, RuleIfBranch = 33, RuleElifBranch = 34, RuleElseBranch = 35,
+    RuleForStmt = 36, RuleSort_key = 37, RuleDirection = 38, RuleClass_expr = 39,
+    RuleClass_selector = 40, RuleClass_group = 41, RuleFor_source = 42,
+    RuleBool_expr = 43, RuleExpr = 44, RuleOr_expr = 45, RuleAnd_expr = 46,
+    RuleNot_expr = 47, RuleCmp_expr = 48, RuleAdd_expr = 49, RuleMul_expr = 50,
+    RuleUnary_expr = 51, RulePrimary = 52, RuleFunc_call = 53, RuleAttribute = 54,
+    RuleComp_op = 55, RuleAdd_op = 56, RuleMul_op = 57
   };
 
   explicit PostAnvilParser(antlr4::TokenStream *input);
@@ -60,6 +64,10 @@ public:
   class ProgramContext;
   class NewlinesContext;
   class DeclarationContext;
+  class RememberDefContext;
+  class ProjectionContext;
+  class StateDefContext;
+  class NextDefContext;
   class ImportDefContext;
   class ImportItemContext;
   class ExportDefContext;
@@ -77,6 +85,8 @@ public:
   class Append_ruleContext;
   class Sort_ruleContext;
   class Select_ruleContext;
+  class Fuse_ruleContext;
+  class Emit_boxContext;
   class Func_ruleContext;
   class Attr_defContext;
   class Attr_lvalueContext;
@@ -154,6 +164,9 @@ public:
     ImportDefContext *importDef();
     ExportDefContext *exportDef();
     GlobalDefContext *globalDef();
+    RememberDefContext *rememberDef();
+    StateDefContext *stateDef();
+    NextDefContext *nextDef();
 
     virtual void enterRule(antlr4::tree::ParseTreeListener *listener) override;
     virtual void exitRule(antlr4::tree::ParseTreeListener *listener) override;
@@ -163,6 +176,92 @@ public:
   };
 
   DeclarationContext* declaration();
+
+  class  RememberDefContext : public antlr4::ParserRuleContext {
+  public:
+    antlr4::Token *name = nullptr;
+    antlr4::Token *keep = nullptr;
+    antlr4::Token *depth = nullptr;
+    RememberDefContext(antlr4::ParserRuleContext *parent, size_t invokingState);
+    virtual size_t getRuleIndex() const override;
+    antlr4::tree::TerminalNode *KW_REMEMBER();
+    antlr4::tree::TerminalNode *FROM();
+    Class_exprContext *class_expr();
+    antlr4::tree::TerminalNode *KW_FIELDS();
+    antlr4::tree::TerminalNode *LPAREN();
+    std::vector<ProjectionContext *> projection();
+    ProjectionContext* projection(size_t i);
+    antlr4::tree::TerminalNode *RPAREN();
+    std::vector<antlr4::tree::TerminalNode *> IDENTIFIER();
+    antlr4::tree::TerminalNode* IDENTIFIER(size_t i);
+    antlr4::tree::TerminalNode *NUMBER();
+    std::vector<antlr4::tree::TerminalNode *> COMMA();
+    antlr4::tree::TerminalNode* COMMA(size_t i);
+
+    virtual void enterRule(antlr4::tree::ParseTreeListener *listener) override;
+    virtual void exitRule(antlr4::tree::ParseTreeListener *listener) override;
+
+    virtual std::any accept(antlr4::tree::ParseTreeVisitor *visitor) override;
+
+  };
+
+  RememberDefContext* rememberDef();
+
+  class  ProjectionContext : public antlr4::ParserRuleContext {
+  public:
+    ProjectionContext(antlr4::ParserRuleContext *parent, size_t invokingState);
+    virtual size_t getRuleIndex() const override;
+    antlr4::tree::TerminalNode *IDENTIFIER();
+    TypeContext *type();
+
+    virtual void enterRule(antlr4::tree::ParseTreeListener *listener) override;
+    virtual void exitRule(antlr4::tree::ParseTreeListener *listener) override;
+
+    virtual std::any accept(antlr4::tree::ParseTreeVisitor *visitor) override;
+
+  };
+
+  ProjectionContext* projection();
+
+  class  StateDefContext : public antlr4::ParserRuleContext {
+  public:
+    StateDefContext(antlr4::ParserRuleContext *parent, size_t invokingState);
+    virtual size_t getRuleIndex() const override;
+    antlr4::tree::TerminalNode *KW_STATE();
+    TypeContext *type();
+    antlr4::tree::TerminalNode *IDENTIFIER();
+    antlr4::tree::TerminalNode *ASSIGN();
+    antlr4::tree::TerminalNode *NUMBER();
+    antlr4::tree::TerminalNode *STRING();
+    antlr4::tree::TerminalNode *BOOL_LIT();
+    antlr4::tree::TerminalNode *MINUS();
+
+    virtual void enterRule(antlr4::tree::ParseTreeListener *listener) override;
+    virtual void exitRule(antlr4::tree::ParseTreeListener *listener) override;
+
+    virtual std::any accept(antlr4::tree::ParseTreeVisitor *visitor) override;
+
+  };
+
+  StateDefContext* stateDef();
+
+  class  NextDefContext : public antlr4::ParserRuleContext {
+  public:
+    NextDefContext(antlr4::ParserRuleContext *parent, size_t invokingState);
+    virtual size_t getRuleIndex() const override;
+    antlr4::tree::TerminalNode *KW_NEXT();
+    antlr4::tree::TerminalNode *IDENTIFIER();
+    antlr4::tree::TerminalNode *ASSIGN();
+    ExprContext *expr();
+
+    virtual void enterRule(antlr4::tree::ParseTreeListener *listener) override;
+    virtual void exitRule(antlr4::tree::ParseTreeListener *listener) override;
+
+    virtual std::any accept(antlr4::tree::ParseTreeVisitor *visitor) override;
+
+  };
+
+  NextDefContext* nextDef();
 
   class  ImportDefContext : public antlr4::ParserRuleContext {
   public:
@@ -367,6 +466,7 @@ public:
     Append_ruleContext *append_rule();
     Sort_ruleContext *sort_rule();
     Select_ruleContext *select_rule();
+    Fuse_ruleContext *fuse_rule();
     Func_ruleContext *func_rule();
 
     virtual void enterRule(antlr4::tree::ParseTreeListener *listener) override;
@@ -480,6 +580,7 @@ public:
   class  Select_ruleContext : public antlr4::ParserRuleContext {
   public:
     antlr4::Token *candidate = nullptr;
+    antlr4::Token *dest = nullptr;
     Select_ruleContext(antlr4::ParserRuleContext *parent, size_t invokingState);
     virtual size_t getRuleIndex() const override;
     antlr4::tree::TerminalNode *RULE();
@@ -487,8 +588,13 @@ public:
     Class_selectorContext *class_selector();
     antlr4::tree::TerminalNode *AS();
     Stmt_blockContext *stmt_block();
-    antlr4::tree::TerminalNode *IDENTIFIER();
+    std::vector<antlr4::tree::TerminalNode *> IDENTIFIER();
+    antlr4::tree::TerminalNode* IDENTIFIER(size_t i);
+    antlr4::tree::TerminalNode *KW_BY();
+    ExprContext *expr();
+    DirectionContext *direction();
     NewlinesContext *newlines();
+    antlr4::tree::TerminalNode *KW_WRITE();
 
     virtual void enterRule(antlr4::tree::ParseTreeListener *listener) override;
     virtual void exitRule(antlr4::tree::ParseTreeListener *listener) override;
@@ -498,6 +604,73 @@ public:
   };
 
   Select_ruleContext* select_rule();
+
+  class  Fuse_ruleContext : public antlr4::ParserRuleContext {
+  public:
+    PostAnvilParser::Class_exprContext *source = nullptr;
+    PostAnvilParser::Class_exprContext *dest = nullptr;
+    antlr4::Token *left = nullptr;
+    antlr4::Token *right = nullptr;
+    PostAnvilParser::Stmt_blockContext *link = nullptr;
+    PostAnvilParser::Stmt_blockContext *reduce = nullptr;
+    Fuse_ruleContext(antlr4::ParserRuleContext *parent, size_t invokingState);
+    virtual size_t getRuleIndex() const override;
+    antlr4::tree::TerminalNode *RULE();
+    antlr4::tree::TerminalNode *KW_FUSE();
+    antlr4::tree::TerminalNode *LCURLY();
+    antlr4::tree::TerminalNode *KW_CONNECT();
+    antlr4::tree::TerminalNode *LPAREN();
+    antlr4::tree::TerminalNode *COMMA();
+    antlr4::tree::TerminalNode *RPAREN();
+    antlr4::tree::TerminalNode *KW_REDUCE();
+    antlr4::tree::TerminalNode *RCURLY();
+    std::vector<Class_exprContext *> class_expr();
+    Class_exprContext* class_expr(size_t i);
+    std::vector<antlr4::tree::TerminalNode *> IDENTIFIER();
+    antlr4::tree::TerminalNode* IDENTIFIER(size_t i);
+    std::vector<Stmt_blockContext *> stmt_block();
+    Stmt_blockContext* stmt_block(size_t i);
+    antlr4::tree::TerminalNode *KW_REPLACE();
+    antlr4::tree::TerminalNode *APPEND();
+    std::vector<NewlinesContext *> newlines();
+    NewlinesContext* newlines(size_t i);
+
+    virtual void enterRule(antlr4::tree::ParseTreeListener *listener) override;
+    virtual void exitRule(antlr4::tree::ParseTreeListener *listener) override;
+
+    virtual std::any accept(antlr4::tree::ParseTreeVisitor *visitor) override;
+
+  };
+
+  Fuse_ruleContext* fuse_rule();
+
+  class  Emit_boxContext : public antlr4::ParserRuleContext {
+  public:
+    antlr4::Token *constructor = nullptr;
+    antlr4::Token *mask = nullptr;
+    antlr4::Token *policy = nullptr;
+    Emit_boxContext(antlr4::ParserRuleContext *parent, size_t invokingState);
+    virtual size_t getRuleIndex() const override;
+    antlr4::tree::TerminalNode *KW_EMIT();
+    antlr4::tree::TerminalNode *LPAREN();
+    std::vector<ExprContext *> expr();
+    ExprContext* expr(size_t i);
+    antlr4::tree::TerminalNode *RPAREN();
+    std::vector<antlr4::tree::TerminalNode *> IDENTIFIER();
+    antlr4::tree::TerminalNode* IDENTIFIER(size_t i);
+    std::vector<NewlinesContext *> newlines();
+    NewlinesContext* newlines(size_t i);
+    std::vector<antlr4::tree::TerminalNode *> COMMA();
+    antlr4::tree::TerminalNode* COMMA(size_t i);
+
+    virtual void enterRule(antlr4::tree::ParseTreeListener *listener) override;
+    virtual void exitRule(antlr4::tree::ParseTreeListener *listener) override;
+
+    virtual std::any accept(antlr4::tree::ParseTreeVisitor *visitor) override;
+
+  };
+
+  Emit_boxContext* emit_box();
 
   class  Func_ruleContext : public antlr4::ParserRuleContext {
   public:
@@ -638,6 +811,31 @@ public:
 
     antlr4::tree::TerminalNode *RETURN();
     ExprContext *expr();
+    virtual void enterRule(antlr4::tree::ParseTreeListener *listener) override;
+    virtual void exitRule(antlr4::tree::ParseTreeListener *listener) override;
+
+    virtual std::any accept(antlr4::tree::ParseTreeVisitor *visitor) override;
+  };
+
+  class  StmtRescoreContext : public StatementContext {
+  public:
+    StmtRescoreContext(StatementContext *ctx);
+
+    antlr4::tree::TerminalNode *KW_RESCORE();
+    antlr4::tree::TerminalNode *IDENTIFIER();
+    antlr4::tree::TerminalNode *ASSIGN();
+    ExprContext *expr();
+    virtual void enterRule(antlr4::tree::ParseTreeListener *listener) override;
+    virtual void exitRule(antlr4::tree::ParseTreeListener *listener) override;
+
+    virtual std::any accept(antlr4::tree::ParseTreeVisitor *visitor) override;
+  };
+
+  class  StmtEmitContext : public StatementContext {
+  public:
+    StmtEmitContext(StatementContext *ctx);
+
+    Emit_boxContext *emit_box();
     virtual void enterRule(antlr4::tree::ParseTreeListener *listener) override;
     virtual void exitRule(antlr4::tree::ParseTreeListener *listener) override;
 
@@ -897,8 +1095,16 @@ public:
 
   class  For_sourceContext : public antlr4::ParserRuleContext {
   public:
+    antlr4::Token *history = nullptr;
+    antlr4::Token *offset = nullptr;
     For_sourceContext(antlr4::ParserRuleContext *parent, size_t invokingState);
     virtual size_t getRuleIndex() const override;
+    antlr4::tree::TerminalNode *KW_HISTORY();
+    antlr4::tree::TerminalNode *LPAREN();
+    antlr4::tree::TerminalNode *COMMA();
+    antlr4::tree::TerminalNode *RPAREN();
+    antlr4::tree::TerminalNode *IDENTIFIER();
+    antlr4::tree::TerminalNode *NUMBER();
     antlr4::tree::TerminalNode *ALL_INST();
     ExprContext *expr();
     Class_groupContext *class_group();

@@ -23,6 +23,18 @@ public:
   virtual void enterDeclaration(PostAnvilParser::DeclarationContext *ctx) = 0;
   virtual void exitDeclaration(PostAnvilParser::DeclarationContext *ctx) = 0;
 
+  virtual void enterRememberDef(PostAnvilParser::RememberDefContext *ctx) = 0;
+  virtual void exitRememberDef(PostAnvilParser::RememberDefContext *ctx) = 0;
+
+  virtual void enterProjection(PostAnvilParser::ProjectionContext *ctx) = 0;
+  virtual void exitProjection(PostAnvilParser::ProjectionContext *ctx) = 0;
+
+  virtual void enterStateDef(PostAnvilParser::StateDefContext *ctx) = 0;
+  virtual void exitStateDef(PostAnvilParser::StateDefContext *ctx) = 0;
+
+  virtual void enterNextDef(PostAnvilParser::NextDefContext *ctx) = 0;
+  virtual void exitNextDef(PostAnvilParser::NextDefContext *ctx) = 0;
+
   virtual void enterImportDef(PostAnvilParser::ImportDefContext *ctx) = 0;
   virtual void exitImportDef(PostAnvilParser::ImportDefContext *ctx) = 0;
 
@@ -74,6 +86,12 @@ public:
   virtual void enterSelect_rule(PostAnvilParser::Select_ruleContext *ctx) = 0;
   virtual void exitSelect_rule(PostAnvilParser::Select_ruleContext *ctx) = 0;
 
+  virtual void enterFuse_rule(PostAnvilParser::Fuse_ruleContext *ctx) = 0;
+  virtual void exitFuse_rule(PostAnvilParser::Fuse_ruleContext *ctx) = 0;
+
+  virtual void enterEmit_box(PostAnvilParser::Emit_boxContext *ctx) = 0;
+  virtual void exitEmit_box(PostAnvilParser::Emit_boxContext *ctx) = 0;
+
   virtual void enterFunc_rule(PostAnvilParser::Func_ruleContext *ctx) = 0;
   virtual void exitFunc_rule(PostAnvilParser::Func_ruleContext *ctx) = 0;
 
@@ -109,6 +127,12 @@ public:
 
   virtual void enterStmtReturn(PostAnvilParser::StmtReturnContext *ctx) = 0;
   virtual void exitStmtReturn(PostAnvilParser::StmtReturnContext *ctx) = 0;
+
+  virtual void enterStmtRescore(PostAnvilParser::StmtRescoreContext *ctx) = 0;
+  virtual void exitStmtRescore(PostAnvilParser::StmtRescoreContext *ctx) = 0;
+
+  virtual void enterStmtEmit(PostAnvilParser::StmtEmitContext *ctx) = 0;
+  virtual void exitStmtEmit(PostAnvilParser::StmtEmitContext *ctx) = 0;
 
   virtual void enterStmtLoopControl(PostAnvilParser::StmtLoopControlContext *ctx) = 0;
   virtual void exitStmtLoopControl(PostAnvilParser::StmtLoopControlContext *ctx) = 0;

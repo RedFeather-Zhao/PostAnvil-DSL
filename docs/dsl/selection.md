@@ -2,7 +2,7 @@
 
 [文档中心](../README.md) · [控制流](control-flow.md) · [Python 接入](../integration/python.md)
 
-0.9.0 开发版新增 `SELECT`、`BREAK`、`CONTINUE` 三个关键字。迁移旧脚本时请重命名同名标识符。
+0.9.0 开发版新增了 `SELECT`、`BREAK`、`CONTINUE` 等[关键字](diagnostics.md#关键字)。迁移旧脚本时请重命名同名标识符。
 `INST` 可以带一张只读二值掩码，原有 `self.area`、`_IOU` 等仍按检测框计算。
 
 ## 贪心 NMS
@@ -28,7 +28,7 @@ RULE SELECT "person" AS candidate {
 - `@KEPT` 仅能在 `SELECT` 内作为 `FOR` 来源，按保留顺序遍历此前通过选择的成员。它不创建场景类别，也不写临时实例属性。
 - 当前类别完成后一次性替换其成员。期间 `index`、`count` 及普通类别遍历仍基于进入该类别时的顺序。空类别不执行，其他类别及实例表保持不变。
 - 每条执行路径都需显式 `RETURN` 一个 `BOOL`。已知类型错误在编译时报错，未返回或动态类型错误在运行时报错。阈值比较沿用普通数值比较容差。
-- 这是固定顺序的贪心选择。需要动态重排分数的 Soft-NMS 不在此算子的能力内。
+- 省略 `BY` 时按固定顺序选择。需要每轮重排分数时，见 [Soft-NMS](algorithms.md)。
 
 ## Mask 数据约定
 

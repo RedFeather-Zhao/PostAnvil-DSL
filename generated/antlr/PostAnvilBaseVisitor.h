@@ -27,6 +27,22 @@ public:
     return visitChildren(ctx);
   }
 
+  virtual std::any visitRememberDef(PostAnvilParser::RememberDefContext *ctx) override {
+    return visitChildren(ctx);
+  }
+
+  virtual std::any visitProjection(PostAnvilParser::ProjectionContext *ctx) override {
+    return visitChildren(ctx);
+  }
+
+  virtual std::any visitStateDef(PostAnvilParser::StateDefContext *ctx) override {
+    return visitChildren(ctx);
+  }
+
+  virtual std::any visitNextDef(PostAnvilParser::NextDefContext *ctx) override {
+    return visitChildren(ctx);
+  }
+
   virtual std::any visitImportDef(PostAnvilParser::ImportDefContext *ctx) override {
     return visitChildren(ctx);
   }
@@ -95,6 +111,14 @@ public:
     return visitChildren(ctx);
   }
 
+  virtual std::any visitFuse_rule(PostAnvilParser::Fuse_ruleContext *ctx) override {
+    return visitChildren(ctx);
+  }
+
+  virtual std::any visitEmit_box(PostAnvilParser::Emit_boxContext *ctx) override {
+    return visitChildren(ctx);
+  }
+
   virtual std::any visitFunc_rule(PostAnvilParser::Func_ruleContext *ctx) override {
     return visitChildren(ctx);
   }
@@ -140,6 +164,14 @@ public:
   }
 
   virtual std::any visitStmtReturn(PostAnvilParser::StmtReturnContext *ctx) override {
+    return visitChildren(ctx);
+  }
+
+  virtual std::any visitStmtRescore(PostAnvilParser::StmtRescoreContext *ctx) override {
+    return visitChildren(ctx);
+  }
+
+  virtual std::any visitStmtEmit(PostAnvilParser::StmtEmitContext *ctx) override {
     return visitChildren(ctx);
   }
 

@@ -2,6 +2,10 @@
 
 [文档中心](../README.md) · [DSL 快速开始](README.md)
 
+实例分割属性与 `_MASK_*` 函数见[掩码参考](selection.md)。
+`_SCORE(inst)` 读取动态选择中的候选分数，`_AGE_MS(row)` 返回历史记录距当前帧的毫秒数。
+用法见[算法示例](algorithms.md)。
+
 ## 本页目录
 
 - [实例属性](#实例属性)

@@ -10,7 +10,7 @@
 #pragma once
 
 #include <vector>
-#include <queue>
+#include <deque>
 #include <memory>
 #include <algorithm>
 #include <cmath>
@@ -47,11 +47,17 @@ struct FunctionInfo {
 	bool						is_compiling = false;	//< 函数体是否仍在编译，用于拒绝递归调用
 };
 
-/**
- * @brief 评估上下文，承载算子管道执行过程中的可变状态，
- *		  包含场景信息、前后帧缓存、局部变量与函数参数栈
- *
- */
+struct FrameSnapshot {
+	std::uint64_t timestamp_us;
+	std::vector<detail::str_map<Val>> rows;
+};
+
+struct StreamState {
+	detail::str_map<Val> values;
+	detail::str_map<std::deque<std::shared_ptr<const FrameSnapshot>>> history;
+};
+
+/// 只在一次求值中持有场景、局部变量和待提交的状态。
 struct EvaluationContext {
 	/**
 	 * @brief 构造评估上下文
@@ -73,7 +79,6 @@ struct EvaluationContext {
 			  m_previous_handle(context.curr_handle)
 		{
 			handle = context.bind_handle(std::move(handle));
-			(void)context.scene.inst_at(handle.id);
 			context.curr_handle = std::move(handle);
 		}
 
@@ -108,7 +113,8 @@ struct EvaluationContext {
 	[[nodiscard]]
 	InstanceHandle bind_handle(InstanceHandle handle) const {
 		if (!handle.scene_identity) {
-			handle.scene_identity = scene.m_identity;
+			if (handle.creation) throw PARuntimeError("Incomplete instance handle");
+			return scene.make_handle(handle.id, std::move(handle.cls_name));
 		}
 		scene.require_handle_owner(handle);
 		return handle;
@@ -130,8 +136,9 @@ struct EvaluationContext {
 	 */
 	Val get_var(const std::string& name) const {
 		// 从最近的局部作用域向上查找
-		for (auto it = local_stack.rbegin(); it != local_stack.rend(); ++it) {
-			if (auto found = it->find(name); found != it->end()) {
+		for (auto i = local_stack.size(); i > frame_base; --i) {
+			auto& scope = local_stack[i - 1];
+			if (auto found = scope.find(name); found != scope.end()) {
 				return found->second;
 			}
 		}
@@ -165,12 +172,14 @@ struct EvaluationContext {
 	 * @param val	- 变量新值
 	 */
 	void set_var(const std::string& name, const Val& val) {
-		for (auto it = local_stack.rbegin(); it != local_stack.rend(); ++it) {
-			if (auto found = it->find(name); found != it->end()) {
+		for (auto i = local_stack.size(); i > frame_base; --i) {
+			auto& scope = local_stack[i - 1];
+			if (auto found = scope.find(name); found != scope.end()) {
 				found->second = val;
 				return;
 			}
 		}
+		if (readonly_globals) throw PARuntimeError("Global write in a read-only block");
 		scene.io_set(name, val);
 	}
 
@@ -188,7 +197,17 @@ public:
 	detail::str_map<FunctionInfo> functions;		// 函数注册表
 
 	std::vector<detail::str_map<Val>> local_stack;	// 栈空间，存储局部变量
-	std::queue<Scene> frame_cache;					// 临近帧缓存
+	std::size_t frame_base = 0;
+	bool readonly_globals = false;
+	const StreamState* previous = nullptr;
+	StreamState* next = nullptr;
+	std::uint64_t timestamp_us = 0;
+
+	// 分数按当前类别独立保存，提交本轮之前始终读取旧值。
+	Scene::InstIdList pending, members;
+	std::unordered_map<InstId, double> scores, changes;
+	std::optional<Instance> emitted;
+	bool union_mask = false;
 
 	// SELECT 每个类别独立维护，只有已通过选择的 ID 可见。
 	Scene::InstIdList kept;
@@ -239,7 +258,7 @@ struct ClassSelector {
  */
 enum class OperatorKind {
 	OP_BASE,      // 基类，抽象类型
-	OP_SELECT,
+	OP_SELECT, OP_FUSE, OP_MEMORY,
 	OP_FILTER,    // 过滤算子
 	OP_ATTRIBUTE, // 属性算子
 	OP_GROUP,     // 分组算子
@@ -255,6 +274,8 @@ static const char* operation_kind_to_string(OperatorKind kind) {
 	switch (kind) {
 	using enum postanvil::OperatorKind;
 	case OP_BASE:		return "BASE";
+	case OP_FUSE: return "FUSE";
+	case OP_MEMORY: return "MEMORY";
 	case OP_SELECT:     return "SELECT";
 	case OP_FILTER:		return "FILTER";
 	case OP_ATTRIBUTE:	return "ATTRIBUTE";
@@ -289,15 +310,29 @@ public:
 
 };
 
-// ====================== SelectOperator ========================
+struct MemoryOperator : SceneOperator {
+	StatementFunc run;
+	explicit MemoryOperator(StatementFunc fn) : SceneOperator(OperatorKind::OP_MEMORY), run(std::move(fn)) {}
+	void apply(EvaluationContext& ctx) const override { run(ctx); }
+};
 
-/**
- * @brief 按输入顺序选择，完成后统一替换当前类别成员
- */
+inline void run_block(EvaluationContext& ctx, const std::vector<StatementFunc>& body) {
+	for (const auto& stmt : body) {
+		stmt(ctx);
+		if (ctx.block_finished()) break;
+	}
+	ctx.pop_scope();
+	if (!std::exchange(ctx.is_returned, false)) {
+		throw PARuntimeError("Expected RETURN, KEEP or EMIT on this path");
+	}
+}
+
 struct SelectOperator : SceneOperator {
 	ClassSelector target;
-	std::string candidate;
+	std::string candidate, write;
 	std::vector<StatementFunc> body;
+	ValFunc initial;
+	bool descending = true;
 
 	SelectOperator() : SceneOperator(OperatorKind::OP_SELECT) {}
 
@@ -308,7 +343,7 @@ struct SelectOperator : SceneOperator {
 			ctx.kept.clear();
 			const auto& ids = ctx.scene.cls_insts(name);
 			ctx.kept.reserve(ids.size());
-			for (auto id : ids) {
+			auto visit = [&](InstId id) {
 				auto scope = ctx.enter_instance({ id, name });
 				ctx.push_scope();
 				ctx.define_var(candidate, ctx.curr_handle);
@@ -317,11 +352,48 @@ struct SelectOperator : SceneOperator {
 					if (ctx.is_returned) break;
 				}
 				ctx.pop_scope();
-				if (!ctx.is_returned || ctx.return_value.type() != Type::T_BOOL) {
+				if (!std::exchange(ctx.is_returned, false) || ctx.return_value.type() != Type::T_BOOL) {
 					throw PARuntimeError("SELECT must return BOOL for each candidate");
 				}
-				ctx.is_returned = false;
-				if (ctx.return_value.as_bool()) ctx.kept.push_back(id);
+				if (ctx.return_value.as_bool()) {
+					ctx.kept.push_back(id);
+					for (auto [other, score] : ctx.changes) ctx.scores.at(other) = score;
+				}
+				ctx.changes.clear();
+			};
+
+			if (!initial) {
+				for (auto id : ids) visit(id);
+			}
+			else {
+				ctx.readonly_globals = true;
+				ctx.pending = ids;
+				for (auto id : ids) {
+					auto scope = ctx.enter_instance({ id, name });
+					double score = initial(ctx).as_num();
+					if (!std::isfinite(score)) throw PARuntimeError("SELECT score must be finite");
+					ctx.scores.emplace(id, score);
+				}
+				// 同分取输入顺序靠前的候选。移除后才允许遍历 @PENDING。
+				while (!ctx.pending.empty()) {
+					auto best = std::min_element(ctx.pending.begin(), ctx.pending.end(), [&](auto a, auto b) {
+						return descending ? ctx.scores.at(a) > ctx.scores.at(b) : ctx.scores.at(a) < ctx.scores.at(b);
+					});
+					auto id = *best;
+					ctx.pending.erase(best);
+					visit(id);
+				}
+				if (!write.empty()) {
+					for (auto id : ctx.kept) {
+						const auto value = ctx.scores.at(id);
+						if (write == "CONF" && (value < 0 || value > 1)) {
+							throw PARuntimeError("WRITE conf requires a score in [0,1]");
+						}
+						ctx.scene.inst_set_prop(ctx.scene.inst_handle(double(id)), write, value);
+					}
+				}
+				ctx.scores.clear();
+				ctx.readonly_globals = false;
 			}
 			ctx.scene.cls_set_insts(name, std::move(ctx.kept));
 		}

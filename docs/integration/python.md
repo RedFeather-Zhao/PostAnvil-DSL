@@ -87,7 +87,7 @@ assert "ALL_INST" not in scene.cls_names()
 Python 的 `io_import()` 接受 `bool`、数字、字符串和 `InstanceHandle`；DSL 导出
 `INST` 时，`io_export()` 也返回 `InstanceHandle`。句柄只能在其所属 Scene 谱系中使用；
 独立 Scene 中同 id 的句柄并不相等，跨 Scene 读写属性或加入类别会抛出 `PARuntimeError`。
-句柄的 `==` 比较 Scene 归属和 id，忽略 `cls_name`；句柄可哈希，与 `None`、数字等其它
+句柄的 `==` 比较 Scene 归属、创建标识和 id，忽略 `cls_name`；句柄可哈希，与 `None`、数字等其它
 Python 类型比较时为 `False`。同一 Scene 的深拷贝或求值副本共享归属。
 
 ## 结构化编译错误
@@ -158,6 +158,27 @@ Ultralytics 类别名不得为保留名 `ALL_INST`；适配器会明确拒绝这
 类别时传入 `allow_new_classes=True`。一个 PostAnvil 实例可以属于多个类别，但 YOLO 单个
 检测框只有一个类别字段。写回时优先使用实例仍然所属的原始标签类别；若该成员关系已被
 移除，则实例必须只剩一个候选类别，否则适配器会报告歧义而不会静默复制检测框。
+
+## 在视频里确认同一目标
+
+用已有跟踪器的结果逐帧执行[跨帧确认](../dsl/algorithms.md)。在仓库根目录运行时，
+`tracked_frames` 应按时间顺序给出微秒时间戳和含跟踪编号的 Ultralytics Results 对象。
+
+```python
+from pathlib import Path
+import postanvil
+
+source = Path("examples/stable_tracks.pa").read_text(encoding="utf-8")
+camera = postanvil.compile(source).session("front")
+for i, (timestamp_us, result) in enumerate(tracked_frames):
+    scene = postanvil.from_ultralytics(result)
+    output = camera.step(scene, i, timestamp_us)
+    postanvil.update_ultralytics(result, output, classes=["person"])
+```
+
+`update_ultralytics` 和 `apply_ultralytics` 的 `classes` 可指定写回的普通类别。
+例如只写回 `person` 会排除用于复核的中间类别，也会移除其他未列出的类别。
+省略时考虑所有普通类别。每路视频使用独立的会话，切换视频时可调用 `camera.reset()`。
 
 ---
 

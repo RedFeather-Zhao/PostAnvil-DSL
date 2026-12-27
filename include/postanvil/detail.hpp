@@ -59,6 +59,13 @@ public:
 		push(); // global
 	}
 
+	bool contains_local(const std::string& name) const {
+		for (auto i = scopes.size(); i > 1; --i) {
+			if (scopes[i - 1].contains(name)) return true;
+		}
+		return false;
+	}
+
 	bool contains_current(const std::string& name) const {
 		return scopes.back().contains(name);
 	}

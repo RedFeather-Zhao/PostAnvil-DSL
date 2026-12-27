@@ -123,6 +123,7 @@ PYBIND11_MODULE(_postanvil, module)
         .def_property("width", &Instance::w, &Instance::set_w)
         .def_property("height", &Instance::h, &Instance::set_h)
         .def_property("confidence", &Instance::conf, &Instance::set_conf)
+        .def_property_readonly("parents", &Instance::parents)
         .def_property_readonly("has_mask", &Instance::has_mask)
         .def("mask_bytes", [](const Instance& self) {
             const auto data = self.mask().pixels();
@@ -163,7 +164,7 @@ PYBIND11_MODULE(_postanvil, module)
         .def("__hash__", [](const InstanceHandle& self) {
             const auto token_hash = std::hash<const void*>{}(
                 static_cast<const void*>(self.scene_identity.get()));
-            const auto id_hash = std::hash<InstId>{}(self.id);
+            const auto id_hash = std::hash<InstId>{}(self.id) ^ std::hash<const void*>{}(self.creation.get());
             return token_hash ^ (id_hash + static_cast<std::size_t>(0x9e3779b9U)
                 + (token_hash << 6) + (token_hash >> 2));
         })
@@ -287,7 +288,13 @@ PYBIND11_MODULE(_postanvil, module)
             return to_python(self.io_export(name));
         });
 
+    py::class_<Session>(module, "Session")
+        .def("step", &Session::step, py::arg("scene"), py::arg("frame_id"), py::arg("timestamp_us"))
+        .def("reset", &Session::reset)
+        .def_property_readonly("stream_id", &Session::stream_id);
+
     py::class_<Program>(module, "Program")
+        .def("session", &Program::session, py::arg("stream_id") = "")
         .def("evaluate", &Program::evaluate);
 
     py::class_<Compiler>(module, "Compiler")

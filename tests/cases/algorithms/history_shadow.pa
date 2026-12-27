@@ -1,0 +1,10 @@
+# @expect compile_error semantic
+# @expect compile_what_contains "Cannot shadow a HISTORY row"
+REMEMBER people FROM "person" KEEP 1 FIELDS (cx)
+REMEMBER cars FROM "car" KEEP 1 FIELDS (cy)
+RULE FUNC check() -> BOOL {
+    FOR old IN HISTORY(people, 1) {
+        FOR old IN HISTORY(cars, 1) { RETURN old.cx > 0 }
+    }
+    RETURN FALSE
+}

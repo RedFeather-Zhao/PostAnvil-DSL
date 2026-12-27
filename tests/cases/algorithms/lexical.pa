@@ -1,0 +1,11 @@
+# @description 被调用函数只能看到自己的局部变量和全局变量。
+# @instance PERSON 0 0 10 10 0.90
+# @instance PERSON 2 0 10 10 0.85
+# @instance PERSON 4 0 10 10 0.80
+# @expect ids PERSON 1 2 3
+NUM n = 7
+RULE FUNC read_n() -> NUM { RETURN n }
+RULE SELECT "person" AS c {
+    NUM n = 42
+    RETURN read_n() == 7
+}

@@ -1,0 +1,6 @@
+# @description 非法用法在编译阶段被拒绝。
+# @expect compile_error semantic
+# @expect compile_what_contains "single update"
+STATE NUM n = 0
+NEXT n = 1
+NEXT n = 2

@@ -1,0 +1,15 @@
+# 跟踪器提供 YOLO_TRACK_ID。过滤前记下观测，最近三帧至少两次看见才显示。
+REMEMBER people FROM "person" KEEP 2 FIELDS (YOLO_TRACK_ID: NUM)
+RULE FUNC seen_before(c: INST) -> BOOL {
+    FOR old IN HISTORY(people, 1) {
+        IF old.YOLO_TRACK_ID == c.YOLO_TRACK_ID { RETURN TRUE }
+    }
+    FOR old IN HISTORY(people, 2) {
+        IF old.YOLO_TRACK_ID == c.YOLO_TRACK_ID { RETURN TRUE }
+    }
+    RETURN FALSE
+}
+RULE FILTER "person" { seen_before(self) }
+STATE NUM frames = 0
+NEXT frames = frames + 1
+EXPORT frames + 1 AS frame_count

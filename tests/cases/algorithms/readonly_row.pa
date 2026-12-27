@@ -1,0 +1,8 @@
+# @description 历史记录不能被重新赋值。
+# @expect compile_error semantic
+# @expect compile_what_contains "HISTORY rows are read-only"
+REMEMBER people FROM "person" KEEP 1 FIELDS (cx)
+RULE FUNC check() -> BOOL {
+    FOR old IN HISTORY(people, 1) { old = 123 }
+    RETURN FALSE
+}

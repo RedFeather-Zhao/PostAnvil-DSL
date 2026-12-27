@@ -242,4 +242,48 @@ assert mask_output.inst_prop(a, "mask_arean") == 0.5
 mask_output.inst_clear_mask(a)
 assert not mask_output.inst_at(a.id).has_mask and seg.inst_at(a.id).has_mask
 
+fuse = postanvil.compile("""
+RULE FUSE "person" REPLACE {
+    CONNECT (a,b) { RETURN TRUE }
+    REDUCE { EMIT BOX(0,0,10,10,0.5) }
+}
+""")
+original = postanvil.Scene(postanvil.Image(20, 20))
+for x in [0, 2]:
+    original.cls_add_inst("person", original.inst_add(postanvil.Instance(x, 0, 10, 10, 0.8)))
+one, two = fuse.evaluate(original), fuse.evaluate(original)
+assert one.inst_at(3).parents == [1, 2]
+assert one.inst_handle(1) == two.inst_handle(1)
+assert len({one.inst_handle(3), two.inst_handle(3)}) == 2
+expect_runtime_error(lambda: one.inst_prop(two.inst_handle(3), "conf"), "different Scene branch")
+assert one.inst_prop(original.inst_handle(1), "conf") == 0.8
+
+camera = postanvil.compile("""
+STATE NUM n = 0
+NEXT n = n + 1
+REMEMBER seen FROM "person" KEEP 1 FIELDS (cx)
+RULE FUNC last_x() -> NUM {
+    FOR row IN HISTORY(seen, 1) { RETURN row.cx }
+    RETURN -1
+}
+EXPORT n AS previous, last_x() AS x
+""").session("left")
+assert camera.stream_id == "left"
+empty = postanvil.Scene(postanvil.Image(20, 20))
+assert camera.step(original, 10, 100).io_export("x") == -1
+expect_runtime_error(lambda: camera.step(empty, 10, 110), "Out of order")
+assert camera.step(empty, 12, 150).io_export("x") == 5
+assert camera.step(original, 13, 200).io_export("x") == -1
+camera.reset()
+assert camera.step(empty, 1, 0).io_export("previous") == 0
+for script in ["STATE NUM n = 0\nNEXT n = obj.score",
+               'REMEMBER people FROM "person" KEEP 1 FIELDS (score: NUM)']:
+    original.inst_set_prop(original.inst_handle(1), "score", float("nan"))
+    source = "INST obj = _INST_ID(1)\n" + script
+    stream = postanvil.compile(source).session()
+    expect_runtime_error(lambda: stream.step(original, 1, 0), "finite")
+    original.inst_set_prop(original.inst_handle(1), "score", 1.0)
+    original.inst_set_prop(original.inst_handle(2), "score", 2.0)
+    stream.step(original, 1, 0)
+
 print(f"PostAnvil {postanvil.__version__}: Python smoke test passed")

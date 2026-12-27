@@ -1,0 +1,27 @@
+# @description 追加到自身不会重复融合新实例。
+# @instance PERSON 0 0 10 10 0.90
+# @instance PERSON 2 0 10 10 0.85
+# @instance PERSON 4 0 10 10 0.80
+# @expect ids PERSON 1 2 3 4
+# 把连在一起的重复框合成一个。置信度越高，对新框位置的影响越大。
+RULE FUSE "person" APPEND "person" {
+    CONNECT (a, b) { RETURN _IOU(a, b) > 0.6 }
+    REDUCE {
+        NUM sx = 0
+        NUM sy = 0
+        NUM sw = 0
+        NUM sh = 0
+        NUM weight = 0
+        NUM count = 0
+        FOR obj IN @MEMBERS {
+            sx = sx + obj.x1 * obj.conf
+            sy = sy + obj.y1 * obj.conf
+            sw = sw + obj.w * obj.conf
+            sh = sh + obj.h * obj.conf
+            weight = weight + obj.conf
+            count = count + 1
+        }
+        IF weight <= 0 { KEEP }
+        EMIT BOX(sx / weight, sy / weight, sw / weight, sh / weight, weight / count)
+    }
+}

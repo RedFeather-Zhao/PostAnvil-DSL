@@ -1,0 +1,33 @@
+# @description 连通关系可传递，保留其他类别的旧成员和未融合的单例。
+# @instance PERSON 0 0 10 10 0.90
+# @instance PERSON 2 0 10 10 0.85
+# @instance PERSON 4 0 10 10 0.80
+# @add_to REVIEW 2
+# @instance PERSON 50 0 10 10 0.65
+# @expect ids PERSON 5 4
+# @expect ids REVIEW 2
+# @expect ids ALL_INST 1 2 3 4 5
+# @expect by_id_num 5 X1 1.92156862745
+# @expect by_id_num 5 CONF 0.85
+# 把连在一起的重复框合成一个。置信度越高，对新框位置的影响越大。
+RULE FUSE "person" REPLACE {
+    CONNECT (a, b) { RETURN _IOU(a, b) > 0.6 }
+    REDUCE {
+        NUM sx = 0
+        NUM sy = 0
+        NUM sw = 0
+        NUM sh = 0
+        NUM weight = 0
+        NUM count = 0
+        FOR obj IN @MEMBERS {
+            sx = sx + obj.x1 * obj.conf
+            sy = sy + obj.y1 * obj.conf
+            sw = sw + obj.w * obj.conf
+            sh = sh + obj.h * obj.conf
+            weight = weight + obj.conf
+            count = count + 1
+        }
+        IF weight <= 0 { KEEP }
+        EMIT BOX(sx / weight, sy / weight, sw / weight, sh / weight, weight / count)
+    }
+}

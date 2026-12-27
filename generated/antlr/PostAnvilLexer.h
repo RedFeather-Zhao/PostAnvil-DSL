@@ -13,15 +13,17 @@ class  PostAnvilLexer : public antlr4::Lexer {
 public:
   enum {
     T__0 = 1, RULE = 2, FILTER = 3, ATTR = 4, FUNC = 5, SORT = 6, SELECT = 7,
-    GROUP = 8, APPEND = 9, FROM = 10, IMPORT = 11, EXPORT = 12, AS = 13,
-    AND = 14, OR = 15, NOT = 16, BOOL_LIT = 17, SELF = 18, NUM = 19, STR = 20,
-    BOOL = 21, INST = 22, ANY = 23, ALL_INST = 24, RETURN = 25, BREAK = 26,
-    CONTINUE = 27, IF = 28, ELIF = 29, ELSE = 30, FOR = 31, IN = 32, ASC = 33,
-    DESC = 34, LCURLY = 35, RCURLY = 36, ARROW = 37, PLUS = 38, MINUS = 39,
-    STAR = 40, SLASH = 41, LT = 42, GT = 43, LE = 44, GE = 45, EQ = 46,
-    NE = 47, DOT = 48, LPAREN = 49, RPAREN = 50, COMMA = 51, ASSIGN = 52,
-    AT = 53, NUMBER = 54, STRING = 55, IDENTIFIER = 56, WS = 57, LINE_CONTINUATION = 58,
-    NEWLINE = 59, COMMENT = 60
+    KW_BY = 8, KW_WRITE = 9, KW_RESCORE = 10, KW_FUSE = 11, KW_REPLACE = 12,
+    KW_CONNECT = 13, KW_REDUCE = 14, KW_EMIT = 15, KW_REMEMBER = 16, KW_FIELDS = 17,
+    KW_HISTORY = 18, KW_STATE = 19, KW_NEXT = 20, GROUP = 21, APPEND = 22,
+    FROM = 23, IMPORT = 24, EXPORT = 25, AS = 26, AND = 27, OR = 28, NOT = 29,
+    BOOL_LIT = 30, SELF = 31, NUM = 32, STR = 33, BOOL = 34, INST = 35,
+    ANY = 36, ALL_INST = 37, RETURN = 38, BREAK = 39, CONTINUE = 40, IF = 41,
+    ELIF = 42, ELSE = 43, FOR = 44, IN = 45, ASC = 46, DESC = 47, LCURLY = 48,
+    RCURLY = 49, ARROW = 50, PLUS = 51, MINUS = 52, STAR = 53, SLASH = 54,
+    LT = 55, GT = 56, LE = 57, GE = 58, EQ = 59, NE = 60, DOT = 61, LPAREN = 62,
+    RPAREN = 63, COMMA = 64, ASSIGN = 65, AT = 66, NUMBER = 67, STRING = 68,
+    IDENTIFIER = 69, WS = 70, LINE_CONTINUATION = 71, NEWLINE = 72, COMMENT = 73
   };
 
   explicit PostAnvilLexer(antlr4::CharStream *input);

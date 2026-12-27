@@ -80,7 +80,7 @@ RULE FUNC first_inst(cls: STR) -> INST {
 }
 ```
 
-实例变量通过 `<变量>.<属性>` 读取属性，例如 `selected.area`。句柄通过所属 Scene 和 `id` 查找实例；`FILTER`、`GROUP`、`APPEND` 和 `SORT` 只修改类别中的 ID 列表，不会使句柄悬空。句柄不能跨独立 Scene 使用；同一 Scene 的深拷贝和求值副本共享 Scene 谱系，可以互通。
+实例变量通过 `<变量>.<属性>` 读取属性，例如 `selected.area`。句柄通过所属 Scene 和 `id` 查找实例；`FILTER`、`GROUP`、`APPEND` 和 `SORT` 只修改类别中的 ID 列表，不会使句柄悬空。句柄不能跨独立 Scene 使用；同一 Scene 的深拷贝和求值副本共享 Scene 谱系，复制前已有的实例句柄可以互通。
 
 Scene 内部的实例表按 ID 存放：第 `0` 项是 dummy，不属于任何用户类别；真实实例按插入顺序获得从 `1` 开始的 ID。每个类别对应一个有序、去重的 ID 列表，但内部容器不会对外暴露。同一 Scene 内，同一 ID 在不同类别中始终指向同一个 `Instance`；对坐标、置信度或动态属性的修改会在所有包含该 ID 的类别中可见。复制 Scene 时会深复制实例，新 Scene 与原 Scene 不共享可变实例。
 
@@ -200,7 +200,12 @@ RULE FUNC is_large(w: NUM, h: NUM) -> BOOL {
 ### SELECT
 
 `RULE SELECT "person" AS candidate { ... }` 按当前顺序逐项执行，显式返回布尔值。
-详见[选择范围、循环语义和 NMS 示例](selection.md)。
+详见[选择范围、循环语义和 NMS 示例](selection.md)。需要在选择时动态调分，可加 `BY` 并用 `RESCORE` 更新待选项。
+
+### FUSE 与跨帧声明
+
+`RULE FUSE` 先通过 `CONNECT` 分组，再用 `REDUCE` 生成新实例。
+`REMEMBER` 保存字段，`STATE` 和 `NEXT` 保存跨帧变量。详见[算法示例和执行顺序](algorithms.md)。
 
 ### GROUP
 

@@ -26,7 +26,9 @@
 
 #include "scene.hpp"
 
+#include <cstdint>
 #include <memory>
+#include <string>
 #include <string_view>
 
 namespace postanvil {
@@ -41,9 +43,9 @@ POSTANVIL_API const char* version() noexcept;
 
 // ========================= API Classes ==========================
 
-/**
- * @brief PostAnvil DSL 程序类，本质为函数闭包的合集，可复用于执行场景计算
- */
+class Session;
+
+/// 编译后的规则，可重复执行，也可为每路视频创建独立会话。
 class POSTANVIL_API Program {
 public:
 	Program(Program&&) noexcept;
@@ -61,15 +63,33 @@ public:
 	 */
 	[[nodiscard]]
 	Scene evaluate(const Scene& scene) const;
+	[[nodiscard]] Session session(std::string stream_id = {}) const;
 
 private:
 	struct Impl;
 
 	explicit Program(std::unique_ptr<Impl> impl) noexcept;
 
-	std::unique_ptr<Impl> m_impl;
+	std::shared_ptr<const Impl> m_impl;
+	friend class Session;
 
 	friend class Compiler;
+};
+
+// 每路视频独立持有历史。失败时不推进帧号或修改历史。
+class POSTANVIL_API Session {
+public:
+	Session(Session&&) noexcept;
+	Session& operator=(Session&&) noexcept;
+	~Session();
+	[[nodiscard]] Scene step(const Scene& scene, std::uint64_t frame_id, std::uint64_t timestamp_us);
+	void reset();
+	[[nodiscard]] const std::string& stream_id() const;
+private:
+	struct Impl;
+	explicit Session(std::unique_ptr<Impl> impl);
+	std::unique_ptr<Impl> m_impl;
+	friend class Program;
 };
 
 /**

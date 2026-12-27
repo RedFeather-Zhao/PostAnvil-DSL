@@ -8,7 +8,7 @@ of Ultralytics and PyTorch.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from typing import Any
 
 from ._postanvil import ALL_INST, Image, Instance, PARuntimeError, Scene
@@ -165,9 +165,11 @@ def update_ultralytics(
     scene: Scene,
     *,
     allow_new_classes: bool = False,
+    classes: Sequence[str] | None = None,
 ) -> Any:
     """Update an Ultralytics detection or instance segmentation result from a PostAnvil scene.
 
+    Only ordinary classes in classes are exported when specified.
     The supplied ``result`` is updated in place and returned.  Dynamic and
     class-level PostAnvil properties remain in ``scene`` because the native
     Ultralytics box tensor has no fields for them.
@@ -193,9 +195,13 @@ def update_ultralytics(
     # 一个类别。优先保留适配器记录的原始 YOLO 类别；若该关系已被过滤，必须
     # 只剩一个输出类别。
     # 按选中类别的列表输出，以保留 SORT 顺序并避免 GROUP/APPEND 重复输出。
+    if isinstance(classes, str):
+        raise TypeError("classes must be a sequence of class names, not a string")
+    selected = None if classes is None else {name.casefold() for name in classes}
     instances_by_class = {
         str(cls_name): list(scene.cls_instances(cls_name))
         for cls_name in scene.cls_names()
+        if selected is None or cls_name.casefold() in selected
     }
     instances_by_id: dict[int, Any] = {}
     cls_names_by_id: dict[int, list[str]] = {}
@@ -301,6 +307,7 @@ def apply_ultralytics(
     *,
     imports: Mapping[str, Any] | None = None,
     allow_new_classes: bool = False,
+    classes: Sequence[str] | None = None,
 ) -> Any:
     """Evaluate a compiled PostAnvil program and update one YOLO result."""
 
@@ -313,4 +320,5 @@ def apply_ultralytics(
         result,
         output,
         allow_new_classes=allow_new_classes,
+        classes=classes,
     )

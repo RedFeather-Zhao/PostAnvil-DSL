@@ -1,0 +1,5 @@
+# @description 非法用法在编译阶段被拒绝。
+# @expect compile_error semantic
+# @expect compile_what_contains "Field not captured"
+REMEMBER obs FROM "person" KEEP 1 FIELDS (cx)
+RULE FUNC f() -> NUM { FOR old IN HISTORY(obs,1) { RETURN old.cy } }

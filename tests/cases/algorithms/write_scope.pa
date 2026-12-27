@@ -1,0 +1,4 @@
+# @description 非法用法在编译阶段被拒绝。
+# @expect compile_error semantic
+# @expect compile_what_contains "WRITE requires"
+RULE SELECT @ALL_CLASS AS c BY self.conf DESC WRITE conf { RETURN TRUE }

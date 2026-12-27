@@ -124,6 +124,55 @@ public final class NativeBridge {
         }
     }
 
+    private static native long createSession(long handle, String stream);
+    private static native void destroySession(long handle);
+    private static native void resetSession(long handle);
+    private static native SceneResult stepSession(long handle, long frameId, long timestampUs,
+        double width, double height, String[] classes, double[] boxes);
+
+    private static void checkInput(String[] classes, double[] boxes) {
+        Objects.requireNonNull(classes, "classes");
+        Objects.requireNonNull(boxes, "boxes");
+        if (boxes.length != classes.length * SceneResult.BOX_VALUE_COUNT) {
+            throw new IllegalArgumentException(
+                "boxes must contain [x,y,w,h,confidence] per class entry");
+        }
+        for (String className : classes) {
+            Objects.requireNonNull(className, "classes must not contain null entries");
+            if (ALL_INST.equalsIgnoreCase(className)) {
+                throw new IllegalArgumentException(
+                    "classes must not contain the reserved built-in class ALL_INST");
+            }
+        }
+    }
+
+    /** One independent history per stream. The session may outlive its Program. */
+    public static final class Session implements AutoCloseable {
+        private long handle;
+        private Session(long handle) { this.handle = handle; }
+
+        public synchronized SceneResult step(long frameId, long timestampUs,
+                double width, double height, String[] classes, double[] boxes) {
+            if (handle == 0) throw new IllegalStateException("Session is closed");
+            if (frameId < 0 || timestampUs < 0) throw new IllegalArgumentException("Negative frame or time");
+            checkInput(classes, boxes);
+            return stepSession(handle, frameId, timestampUs, width, height, classes, boxes);
+        }
+
+        public synchronized void reset() {
+            if (handle == 0) throw new IllegalStateException("Session is closed");
+            resetSession(handle);
+        }
+
+        @Override
+        public synchronized void close() {
+            if (handle != 0) {
+                destroySession(handle);
+                handle = 0;
+            }
+        }
+    }
+
     /** Keep one Program per compiled DSL source and reuse it across images. */
     public static final class Program implements AutoCloseable {
         private long handle;
@@ -132,25 +181,18 @@ public final class NativeBridge {
             handle = compile(Objects.requireNonNull(source, "source"));
         }
 
+        public synchronized Session session(String stream) {
+            if (handle == 0) throw new IllegalStateException("Program is closed");
+            return new Session(createSession(handle, Objects.requireNonNull(stream, "stream")));
+        }
+
         public synchronized SceneResult evaluate(
             double imageWidth,
             double imageHeight,
             String[] classes,
             double[] boxes) {
             if (handle == 0) throw new IllegalStateException("Program is closed");
-            Objects.requireNonNull(classes, "classes");
-            Objects.requireNonNull(boxes, "boxes");
-            if (boxes.length != classes.length * SceneResult.BOX_VALUE_COUNT) {
-                throw new IllegalArgumentException(
-                    "boxes must contain [x,y,w,h,confidence] per class entry");
-            }
-            for (String className : classes) {
-                Objects.requireNonNull(className, "classes must not contain null entries");
-                if (ALL_INST.equalsIgnoreCase(className)) {
-                    throw new IllegalArgumentException(
-                        "classes must not contain the reserved built-in class ALL_INST");
-                }
-            }
+            checkInput(classes, boxes);
             return NativeBridge.evaluate(handle, imageWidth, imageHeight, classes, boxes);
         }
 

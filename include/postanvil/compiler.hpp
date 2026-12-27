@@ -9,7 +9,9 @@
 
 #pragma once
 
+#include <charconv>
 #include <memory>
+#include <unordered_set>
 #include <format>
 
 #include "PostAnvilLexer.h"
@@ -20,6 +22,7 @@
 #include "error_listener.hpp"
 
 #include "program.hpp"
+#include "fusion.hpp"
 #include "expr_compiler.hpp"
 #include "builtins.hpp"
 #include "runtime_check.hpp"
@@ -38,13 +41,15 @@ namespace postanvil {
  * 3. 表达式部分由 TreeExprCompiler 递归编译生成闭包
  * 4. 最终产出包含算子列表和函数注册表的 CompiledProgram
  *
- * 算子类型对应六种 DSL 规则：
+ * DSL 支持以下规则
  * - FILTER：条件过滤
  * - ATTR：  属性计算
  * - GROUP： 创建新类别
  * - APPEND：追加实例
  * - SORT：  按多关键字原地稳定排序
  * - FUNC：  自定义函数
+ * - SELECT：按序选择或动态评分
+ * - FUSE：  分组并融合实例
  *
  * 类型系统：
  * - 编译期使用 Type 枚举推导表达式类型
@@ -65,6 +70,11 @@ public:
 		m_program = CompiledProgram();
 		m_selecting = false;
 		m_loop_depth = 0;
+		m_dynamic = m_connect = m_reduce = false;
+		m_pending.clear();
+		m_windows.clear();
+		m_states.clear();
+		m_next.clear();
 		m_current_filter.reset();
 		m_current_attr.reset();
 		m_current_group.reset();
@@ -105,6 +115,94 @@ public:
 	}
 
 private: // Listener 回调实现
+
+	// HISTORY 采用固定窗口，仅收集显式声明的标量字段。
+	static std::size_t window_size(antlr4::Token* token, antlr4::ParserRuleContext* ctx) {
+		const auto text = token->getText();
+		std::size_t n = 0;
+		const auto end = text.data() + text.size();
+		auto [ptr, ec] = std::from_chars(text.data(), end, n);
+		if (ec != std::errc{} || ptr != end || n == 0) report_semantic_error("Expected a positive integer", ctx);
+		return n;
+	}
+
+	void memory(StatementFunc run) {
+		m_program.needs_session = true;
+		m_program.operators.push_back(std::make_unique<MemoryOperator>(std::move(run)));
+	}
+
+	void enterStateDef(::PostAnvilParser::StateDefContext* ctx) override {
+		const auto name = utils::get_upper_text(ctx->IDENTIFIER());
+		check_declaration(name, ctx);
+		Val init;
+		if (ctx->STRING()) init = utils::strip_quotes(ctx->STRING()->getText());
+		else if (ctx->BOOL_LIT()) init = utils::get_upper_text(ctx->BOOL_LIT()) == "TRUE";
+		else {
+			try { init = (ctx->MINUS() ? -1.0 : 1.0) * std::stod(ctx->NUMBER()->getText()); }
+			catch (const std::out_of_range&) { report_semantic_error("Numeric literal out of range", ctx); }
+		}
+		if (parseType(ctx->type()) != init.type()) report_semantic_error("STATE requires a matching scalar literal", ctx);
+		m_type_scope.set_global(name, init.type());
+		m_states.emplace(name, init.type());
+		memory([name, init](EvaluationContext& ctx) {
+			const auto& value = ctx.next->values.try_emplace(name, init).first->second;
+			ctx.scene.io_set(name, value);
+		});
+	}
+
+	void enterNextDef(::PostAnvilParser::NextDefContext* ctx) override {
+		const auto name = utils::get_upper_text(ctx->IDENTIFIER());
+		if (!m_states.contains(name) || !m_next.insert(name).second) {
+			report_semantic_error("NEXT requires a declared STATE and a single update", ctx);
+		}
+		auto expr = m_expr_compiler.compile(ctx->expr());
+		auto type = m_states.at(name);
+		if (!type_compatible(expr.type, type)) report_semantic_error("NEXT type mismatch", ctx);
+		memory([name, type, f = std::move(expr.func)](EvaluationContext& ctx) {
+			auto val = f(ctx);
+			detail::require_runtime_type(val, type, "NEXT");
+			if (type == Type::T_NUM && !std::isfinite(val.as_num())) throw PARuntimeError("NEXT requires a finite number");
+			ctx.next->values.insert_or_assign(name, std::move(val));
+		});
+	}
+
+	void enterRememberDef(::PostAnvilParser::RememberDefContext* ctx) override {
+		const auto name = utils::get_upper_text(ctx->name);
+		if (utils::get_upper_text(ctx->keep) != "KEEP" || m_windows.contains(name)) {
+			report_semantic_error("Expected REMEMBER with a unique name and KEEP", ctx);
+		}
+		Window window{window_size(ctx->depth, ctx), {}};
+		for (auto* item : ctx->projection()) {
+			auto key = utils::get_upper_text(item->IDENTIFIER());
+			auto known = attribute_types::instance_property(key);
+			auto type = item->type() ? parseType(item->type()) : known;
+			if (type == Type::T_INST || type == Type::T_ANY || !type_compatible(known, type)
+				|| !window.fields.emplace(key, type).second) {
+				report_semantic_error("Expected a unique scalar field, e.g. track_key: STR", item);
+			}
+		}
+		m_windows.emplace(name, window);
+		memory([name, window, source = m_expr_compiler.compileClassExpr(ctx->class_expr())](EvaluationContext& ctx) {
+			auto frame = std::make_shared<FrameSnapshot>();
+			frame->timestamp_us = ctx.timestamp_us;
+			auto cls = source(ctx);
+			if (ctx.scene.cls_exists(cls)) {
+				for (auto id : ctx.scene.cls_insts(cls)) {
+					auto handle = ctx.bind_handle({id, cls});
+					auto& row = frame->rows.emplace_back();
+					for (const auto& [key, type] : window.fields) {
+						auto value = ctx.scene.inst_prop(handle, key);
+						detail::require_runtime_type(value, type, key);
+						if (type == Type::T_NUM && !std::isfinite(value.as_num())) throw PARuntimeError("REMEMBER requires finite numbers");
+						row.emplace(key, std::move(value));
+					}
+				}
+			}
+			auto& history = ctx.next->history[name];
+			history.push_front(std::move(frame));
+			if (history.size() > window.depth) history.pop_back();
+		});
+	}
 
 	// =========================== IMPORT ===========================
 
@@ -154,6 +252,7 @@ private: // Listener 回调实现
 	 */
 	void enterGlobalDef(::PostAnvilParser::GlobalDefContext* ctx) override {
 		auto varName = utils::get_upper_text(ctx->IDENTIFIER());
+		if (m_states.contains(varName)) report_semantic_error("Use NEXT to update STATE", ctx);
 		auto initExpr = m_expr_compiler.compile(ctx->expr());
 		Type type = Type::T_ANY;
 
@@ -204,6 +303,66 @@ private: // Listener 回调实现
 		}
 	}
 
+	ValFunc numeric(::PostAnvilParser::ExprContext* ctx) {
+		auto expr = m_expr_compiler.compile(ctx);
+		if (!type_compatible(expr.type, Type::T_NUM)) report_semantic_error("Expected NUM", ctx);
+		return std::move(expr.func);
+	}
+
+	void enterFuse_rule(::PostAnvilParser::Fuse_ruleContext* ctx) override {
+		auto op = std::make_unique<FuseOperator>();
+		op->source = m_expr_compiler.compileClassExpr(ctx->source);
+		if (ctx->dest) op->destination = m_expr_compiler.compileClassExpr(ctx->dest);
+		op->left = utils::get_upper_text(ctx->left);
+		op->right = utils::get_upper_text(ctx->right);
+		if (op->left == op->right) report_semantic_error("CONNECT needs distinct names", ctx);
+		m_type_scope.push();
+		m_type_scope.set_local(op->left, Type::T_INST);
+		m_type_scope.set_local(op->right, Type::T_INST);
+		m_connect = true;
+		for (auto* stmt : ctx->link->statement()) op->link.emplace_back(compileFuncStatement(stmt));
+		m_connect = false;
+		m_type_scope.pop();
+
+		m_type_scope.push();
+		m_reduce = true;
+		for (auto* stmt : ctx->reduce->statement()) op->reduce.emplace_back(compileFuncStatement(stmt));
+		m_reduce = false;
+		m_type_scope.pop();
+		m_program.operators.emplace_back(std::move(op));
+	}
+
+	StatementFunc compileEmit(::PostAnvilParser::Emit_boxContext* ctx) {
+		if (!m_reduce || utils::get_upper_text(ctx->constructor) != "BOX" || ctx->expr().size() != 5) {
+			report_semantic_error("Expected EMIT BOX(x, y, w, h, conf) in REDUCE", ctx);
+		}
+		std::string policy;
+		if (ctx->mask) {
+			policy = utils::get_upper_text(ctx->policy);
+			if (utils::get_upper_text(ctx->mask) != "MASK" || (policy != "NONE" && policy != "UNION")) {
+				report_semantic_error("Expected MASK UNION or MASK NONE", ctx);
+			}
+		}
+		std::vector<ValFunc> fields;
+		for (auto* expr : ctx->expr()) fields.push_back(numeric(expr));
+		return [fields = std::move(fields), policy](EvaluationContext& ctx) {
+			double v[5];
+			for (std::size_t i = 0; i < 5; ++i) {
+				v[i] = fields[i](ctx).as_num();
+				if (!std::isfinite(v[i])) throw PARuntimeError("EMIT requires finite values");
+			}
+			if (v[2] < 0 || v[3] < 0 || v[4] < 0 || v[4] > 1) throw PARuntimeError("Invalid EMIT dimensions or confidence");
+			if (policy.empty()) {
+				for (auto id : ctx.members) {
+					if (ctx.scene.inst_at(id).has_mask()) throw PARuntimeError("Specify MASK UNION or MASK NONE");
+				}
+			}
+			ctx.emitted.emplace(v[0], v[1], v[2], v[3], v[4]);
+			ctx.union_mask = policy == "UNION";
+			ctx.do_return(true);
+		};
+	}
+
 	// =========================== SELECT ===========================
 
 	void enterSelect_rule(::PostAnvilParser::Select_ruleContext* ctx) override {
@@ -211,13 +370,27 @@ private: // Listener 回调实现
 		auto op = std::make_unique<SelectOperator>();
 		op->target = compileClassSelector(ctx->class_selector());
 		op->candidate = utils::get_upper_text(ctx->candidate);
+		if (ctx->expr()) {
+			op->initial = numeric(ctx->expr());
+			op->descending = ctx->direction()->DESC() != nullptr;
+			m_dynamic = true;
+			if (ctx->dest) {
+				if (ctx->class_selector()->class_group() || op->target.class_exprs.size() != 1) {
+					report_semantic_error("WRITE requires a single class", ctx);
+				}
+				op->write = utils::get_upper_text(ctx->dest);
+				if (op->write != "CONF" && Instance::is_builtin(op->write)) {
+					report_semantic_error("WRITE expects conf or a custom property", ctx);
+				}
+			}
+		}
 		m_type_scope.push();
 		m_type_scope.set_local(op->candidate, Type::T_INST);
 		m_selecting = true;
 		for (auto* stmt : ctx->stmt_block()->statement()) {
 			op->body.emplace_back(compileFuncStatement(stmt));
 		}
-		m_selecting = false;
+		m_dynamic = m_selecting = false;
 		m_type_scope.pop();
 		m_program.operators.emplace_back(std::move(op));
 	}
@@ -382,6 +555,9 @@ private: // Listener 回调实现
 		m_type_scope.push();
 		m_current_func = std::make_unique<FuncOperator>();
 		m_current_func->name = utils::get_upper_text(ctx->name);
+		if (m_current_func->name == "_AGE_MS") {
+			report_semantic_error("_AGE_MS is a reserved built-in function", ctx);
+		}
 		if (auto it = m_program.functions.find(m_current_func->name);
 			it != m_program.functions.end()) {
 			if (it->second.is_builtin) {
@@ -428,6 +604,7 @@ private: // Listener 回调实现
 		{
 			ctx.push_scope();
 
+			const auto base = std::exchange(ctx.frame_base, ctx.local_stack.size() - 1);
 			// 导入参数并执行
 			size_t arg_count = std::min(args.size(), param_names.size());
 			for (size_t i = 0; i < arg_count; ++i) {
@@ -442,6 +619,7 @@ private: // Listener 回调实现
 
 			ctx.pop_scope();
 
+			ctx.frame_base = base;
 			// 返回计算值
 			if (!ctx.is_returned) {
 				throw PARuntimeError("Function current branch no return!");
@@ -505,9 +683,14 @@ private: // Listener 回调实现
 		auto typed = m_expr_compiler.compile(ctx->expr());
 
 		Type existing;
+		if (!m_type_scope.contains_local(name) && (m_states.contains(name) || m_dynamic || m_reduce || m_connect)) {
+			report_semantic_error("Cannot assign global or STATE variable in this block", ctx);
+		}
+		if (name == m_pending) report_semantic_error("Pending loop variable is read-only", ctx);
 		if (!m_type_scope.lookup(name, existing)) {
 			report_semantic_error("Assignment to undeclared variable '" + name + "'", ctx);
 		}
+		if (existing == Type::T_HISTORY) report_semantic_error("HISTORY rows are read-only", ctx);
 		if (!type_compatible(existing, typed.type)) {
 			auto err = std::format("Type mismatch: variable '{}' is {}, assigned {}",
 				name, type_name(existing), type_name(typed.type));
@@ -606,12 +789,42 @@ private: // Listener 回调实现
 		std::string loop_var = utils::get_upper_text(ctx->IDENTIFIER());
 		auto* source = ctx->for_source();
 		StrFunc class_expr;
-		enum class ForSourceKind { CLASS, ALL_CLASSES, KEPT };
+		if (loop_var == m_pending) report_semantic_error("Cannot shadow pending variable", ctx);
+		enum class ForSourceKind { CLASS, ALL_CLASSES, KEPT, PENDING, MEMBERS, HISTORY_ROWS };
+		std::string window;
+		std::size_t offset = 0;
+		auto outer_pending = m_pending;
 		ForSourceKind source_kind = ForSourceKind::CLASS;
 		Type loop_type = Type::T_INST;
-		if (source->class_group()) {
+		if (source->history) {
+			if (m_type_scope.checkup(loop_var + ".$age")) {
+				report_semantic_error("Cannot shadow a HISTORY row", ctx);
+			}
+			m_type_scope.set_local(loop_var + ".$age", Type::T_NUM);
+			window = utils::get_upper_text(source->history);
+			offset = window_size(source->offset, ctx);
+			if (!m_windows.contains(window) || offset > m_windows.at(window).depth) {
+				report_semantic_error("Unknown history or offset exceeds KEEP", ctx);
+			}
+			source_kind = ForSourceKind::HISTORY_ROWS;
+			loop_type = Type::T_HISTORY; // 历史记录只能通过声明过的字段读取
+			for (const auto& [field, type] : m_windows.at(window).fields) {
+				m_type_scope.set_local(loop_var + "." + field, type);
+			}
+		}
+		else if (source->class_group()) {
 			auto* group = source->class_group();
-			if (utils::get_upper_text(group->IDENTIFIER()) == "KEPT") {
+			auto group_name = utils::get_upper_text(group->IDENTIFIER());
+			if (group_name == "PENDING") {
+				if (!m_dynamic) report_semantic_error("@PENDING requires SELECT BY", ctx);
+				source_kind = ForSourceKind::PENDING;
+				m_pending = loop_var;
+			}
+			else if (group_name == "MEMBERS") {
+				if (!m_reduce) report_semantic_error("@MEMBERS requires REDUCE", ctx);
+				source_kind = ForSourceKind::MEMBERS;
+			}
+			else if (group_name == "KEPT") {
 				if (!m_selecting) {
 					report_semantic_error("@KEPT is only available inside SELECT", group);
 				}
@@ -637,12 +850,17 @@ private: // Listener 回调实现
 			body_stmts.emplace_back(compileFuncStatement(stmt));
 		}
 		--m_loop_depth;
+		m_pending = outer_pending;
 		m_type_scope.pop();
 
-		return [loop_var, class_expr, source_kind, body = std::move(body_stmts)](EvaluationContext& ctx) {
-			auto visit = [&](Val value) {
+		return [loop_var, class_expr, source_kind, window, offset, body = std::move(body_stmts)](EvaluationContext& ctx) {
+			auto visit = [&](Val value, const detail::str_map<Val>* row = nullptr, double age = 0) {
 				ctx.push_scope();
-				ctx.define_var(loop_var, std::move(value));
+				if (row) {
+					for (const auto& [key, val] : *row) ctx.define_var(loop_var + "." + key, val);
+					ctx.define_var(loop_var + ".$age", age);
+				}
+				else ctx.define_var(loop_var, std::move(value));
 				for (const auto& stmt : body) {
 					stmt(ctx);
 					if (ctx.block_finished()) break;
@@ -658,12 +876,21 @@ private: // Listener 回调实现
 				}
 				return;
 			}
-			const bool kept = source_kind == ForSourceKind::KEPT;
-			std::string cls_name = kept ? ctx.selection_class : class_expr(ctx);
+			if (source_kind == ForSourceKind::HISTORY_ROWS) {
+				auto it = ctx.previous->history.find(window);
+				if (it == ctx.previous->history.end() || it->second.size() < offset) return;
+				const auto& frame = *it->second[offset - 1];
+				const double age = (ctx.timestamp_us - frame.timestamp_us) / 1000.0;
+				for (const auto& row : frame.rows) if (visit({}, &row, age)) break;
+				return;
+			}
+			std::string cls_name = class_expr ? class_expr(ctx) : ctx.selection_class;
 			utils::to_upper_inplace(cls_name);
 			if (!ctx.scene.cls_exists(cls_name)) return;
 
-			const auto& ids = kept ? ctx.kept : ctx.scene.cls_insts(cls_name);
+			const auto& ids = source_kind == ForSourceKind::KEPT ? ctx.kept :
+				source_kind == ForSourceKind::PENDING ? ctx.pending :
+				source_kind == ForSourceKind::MEMBERS ? ctx.members : ctx.scene.cls_insts(cls_name);
 			for (const auto id : ids) {
 				auto current = ctx.enter_instance({ id, cls_name });
 				if (visit(ctx.curr_handle)) break;
@@ -711,9 +938,10 @@ private: // Listener 回调实现
 	 */
 	StatementFunc compileFuncReturn(::PostAnvilParser::StmtReturnContext* ctx) {
 		auto typed = m_expr_compiler.compile(ctx->expr());
-		if (m_selecting) {
+		if (m_reduce) report_semantic_error("Use KEEP or EMIT inside REDUCE", ctx);
+		if (m_selecting || m_connect) {
 			if (!type_compatible(typed.type, Type::T_BOOL)) {
-				report_semantic_error("SELECT must return BOOL", ctx);
+				report_semantic_error(m_connect ? "CONNECT must return BOOL" : "SELECT must return BOOL", ctx);
 			}
 		}
 		else if (auto it = m_program.functions.find(m_current_func->name);
@@ -738,6 +966,19 @@ private: // Listener 回调实现
 		::PostAnvilParser::StatementContext* ctx,
 		bool implicit_return = false)
 	{
+		if (auto* rescore = dynamic_cast<::PostAnvilParser::StmtRescoreContext*>(ctx)) {
+			auto name = utils::get_upper_text(rescore->IDENTIFIER());
+			if (name != m_pending) report_semantic_error("RESCORE requires the current @PENDING item", ctx);
+			return [name, score = numeric(rescore->expr())](EvaluationContext& ctx) {
+				auto id = ctx.get_var(name).as_inst().id;
+				auto value = score(ctx).as_num();
+				if (!std::isfinite(value)) throw PARuntimeError("RESCORE must be finite");
+				if (!ctx.changes.emplace(id, value).second) throw PARuntimeError("Duplicate RESCORE");
+			};
+		}
+		if (auto* emit = dynamic_cast<::PostAnvilParser::StmtEmitContext*>(ctx)) {
+			return compileEmit(emit->emit_box());
+		}
 		if (auto* control = dynamic_cast<::PostAnvilParser::StmtLoopControlContext*>(ctx)) {
 			if (!m_loop_depth) report_semantic_error("BREAK and CONTINUE require a FOR loop", ctx);
 			using Control = EvaluationContext::LoopControl;
@@ -757,6 +998,9 @@ private: // Listener 回调实现
 			return compileForStmt(forStmt->forStmt());	// 编译通用for语句
 		}
 		if (auto* exprStmt = dynamic_cast<::PostAnvilParser::StmtExprContext*>(ctx)) {
+			if (m_reduce && utils::get_upper_text(exprStmt) == "KEEP") {
+				return [](EvaluationContext& ctx) { ctx.do_return(false); };
+			}
 			return compileExprStmt(exprStmt, implicit_return);
 		}
 		if (auto* retStmt = dynamic_cast<::PostAnvilParser::StmtReturnContext*>(ctx)) {
@@ -768,7 +1012,7 @@ private: // Listener 回调实现
 	// ======================== Helpers ============================
 
 	void check_declaration(const std::string& name, const antlr4::ParserRuleContext* ctx) const {
-		if (m_type_scope.contains_current(name)) {
+		if (m_type_scope.contains_current(name) || name == m_pending) {
 			report_semantic_error(std::format("Variable '{}' already declared in this scope", name), ctx);
 		}
 	}
@@ -827,6 +1071,15 @@ private:
 	//====================== Context ======================//
 
 	detail::ScopeChain<Type>			m_type_scope;						// 变量类型作用域，局部变量、全局变量、函数参数
+	struct Window {
+		std::size_t depth;
+		detail::str_map<Type> fields;
+	};
+	detail::str_map<Window> m_windows;
+	detail::str_map<Type> m_states;
+	std::unordered_set<std::string> m_next;
+	std::string m_pending;
+	bool m_dynamic = false, m_connect = false, m_reduce = false;
 	unsigned m_loop_depth = 0;
 	bool m_selecting = false;
 	RuleKind							m_current_kind = RuleKind::FILTER;	// 当前编译的规则类型
