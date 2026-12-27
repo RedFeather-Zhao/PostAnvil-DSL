@@ -18,7 +18,8 @@
 2. [声明与规则](dsl/language.md)
 3. [控制流、表达式与类型](dsl/control-flow.md)
 4. [属性、内置函数与排序参考](dsl/reference.md)
-5. [编译诊断与常见问题](dsl/diagnostics.md)
+5. [有序选择、NMS 与实例分割](dsl/selection.md)
+6. [编译诊断与常见问题](dsl/diagnostics.md)
 
 ## 宿主接入
 
@@ -35,6 +36,7 @@
 ## 设计说明
 
 - [实例身份与类别成员设计](design/instance-identity.md)：稳定 ID、轻量句柄和多类别成员关系。
+- [0.9 设计提案 · 动态选择、实例融合与跨帧计算](design/algorithms-and-sequences.md)（尚未实现）
 
 ## 文档使用约定
 
@@ -43,7 +45,7 @@
 - `docs/development/` 描述项目构建、打包、发布和后续规划。
 - `docs/design/` 记录重要设计决定，不等同于全部公开 API 承诺。
 
-文档描述 PostAnvil 0.8.x。若具体补丁版本存在差异，请以对应版本的公开头文件、绑定和
+文档描述 PostAnvil 0.9.x。若具体补丁版本存在差异，请以对应版本的公开头文件、绑定和
 测试结果为准。
 
 ---

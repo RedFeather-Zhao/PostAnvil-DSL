@@ -12,15 +12,16 @@
 class  PostAnvilLexer : public antlr4::Lexer {
 public:
   enum {
-    T__0 = 1, RULE = 2, FILTER = 3, ATTR = 4, FUNC = 5, SORT = 6, GROUP = 7, 
-    APPEND = 8, FROM = 9, IMPORT = 10, EXPORT = 11, AS = 12, AND = 13, OR = 14, 
-    NOT = 15, BOOL_LIT = 16, SELF = 17, NUM = 18, STR = 19, BOOL = 20, INST = 21, 
-    ANY = 22, ALL_INST = 23, RETURN = 24, IF = 25, ELIF = 26, ELSE = 27, 
-    FOR = 28, IN = 29, ASC = 30, DESC = 31, LCURLY = 32, RCURLY = 33, ARROW = 34, 
-    PLUS = 35, MINUS = 36, STAR = 37, SLASH = 38, LT = 39, GT = 40, LE = 41, 
-    GE = 42, EQ = 43, NE = 44, DOT = 45, LPAREN = 46, RPAREN = 47, COMMA = 48, 
-    ASSIGN = 49, AT = 50, NUMBER = 51, STRING = 52, IDENTIFIER = 53, WS = 54, 
-    LINE_CONTINUATION = 55, NEWLINE = 56, COMMENT = 57
+    T__0 = 1, RULE = 2, FILTER = 3, ATTR = 4, FUNC = 5, SORT = 6, SELECT = 7,
+    GROUP = 8, APPEND = 9, FROM = 10, IMPORT = 11, EXPORT = 12, AS = 13,
+    AND = 14, OR = 15, NOT = 16, BOOL_LIT = 17, SELF = 18, NUM = 19, STR = 20,
+    BOOL = 21, INST = 22, ANY = 23, ALL_INST = 24, RETURN = 25, BREAK = 26,
+    CONTINUE = 27, IF = 28, ELIF = 29, ELSE = 30, FOR = 31, IN = 32, ASC = 33,
+    DESC = 34, LCURLY = 35, RCURLY = 36, ARROW = 37, PLUS = 38, MINUS = 39,
+    STAR = 40, SLASH = 41, LT = 42, GT = 43, LE = 44, GE = 45, EQ = 46,
+    NE = 47, DOT = 48, LPAREN = 49, RPAREN = 50, COMMA = 51, ASSIGN = 52,
+    AT = 53, NUMBER = 54, STRING = 55, IDENTIFIER = 56, WS = 57, LINE_CONTINUATION = 58,
+    NEWLINE = 59, COMMENT = 60
   };
 
   explicit PostAnvilLexer(antlr4::CharStream *input);

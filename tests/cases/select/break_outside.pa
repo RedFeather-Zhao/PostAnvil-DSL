@@ -1,0 +1,4 @@
+# @description SELECT 不是显式 FOR 循环。
+# @expect compile_error semantic
+# @expect compile_what_contains "require a FOR loop"
+RULE SELECT ALL_INST AS c { BREAK }

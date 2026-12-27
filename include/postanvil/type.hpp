@@ -150,7 +150,7 @@ inline const char* type_name(Type t)
 }
 
 /**
- * @brief 规则类型枚举，区分 DSL 中六种规则块
+ * @brief 规则类型枚举，区分 DSL 规则块
  */
 enum class RuleKind {
 	FILTER,
@@ -159,6 +159,7 @@ enum class RuleKind {
 	APPEND,
 	SORT,
 	FUNC,
+	SELECT,
 };
 
 template<typename T>

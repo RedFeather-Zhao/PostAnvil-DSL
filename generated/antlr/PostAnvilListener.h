@@ -71,6 +71,9 @@ public:
   virtual void enterSort_rule(PostAnvilParser::Sort_ruleContext *ctx) = 0;
   virtual void exitSort_rule(PostAnvilParser::Sort_ruleContext *ctx) = 0;
 
+  virtual void enterSelect_rule(PostAnvilParser::Select_ruleContext *ctx) = 0;
+  virtual void exitSelect_rule(PostAnvilParser::Select_ruleContext *ctx) = 0;
+
   virtual void enterFunc_rule(PostAnvilParser::Func_ruleContext *ctx) = 0;
   virtual void exitFunc_rule(PostAnvilParser::Func_ruleContext *ctx) = 0;
 
@@ -106,6 +109,9 @@ public:
 
   virtual void enterStmtReturn(PostAnvilParser::StmtReturnContext *ctx) = 0;
   virtual void exitStmtReturn(PostAnvilParser::StmtReturnContext *ctx) = 0;
+
+  virtual void enterStmtLoopControl(PostAnvilParser::StmtLoopControlContext *ctx) = 0;
+  virtual void exitStmtLoopControl(PostAnvilParser::StmtLoopControlContext *ctx) = 0;
 
   virtual void enterIfStmt(PostAnvilParser::IfStmtContext *ctx) = 0;
   virtual void exitIfStmt(PostAnvilParser::IfStmtContext *ctx) = 0;

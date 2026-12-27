@@ -191,11 +191,16 @@ RULE FUNC is_large(w: NUM, h: NUM) -> BOOL {
 仅函数体顶层的末尾表达式会隐式返回。编译器不检查所有分支是否都有返回值。
 如果执行到函数末尾仍未返回值，运行时会抛出 `PARuntimeError`。
 
-函数定义应先于调用它的规则或函数。同名用户函数不能重复声明。当前不提供递归、`BREAK`、
-`CONTINUE` 或用户自定义重载。
+函数定义应先于调用它的规则或函数。同名用户函数不能重复声明。当前不提供递归或用户自定义重载。
+`BREAK` 和 `CONTINUE` 仅作用于最近的 `FOR`。
 
 具体类型的函数参数和返回类型在运行时同样受实际类型约束；`ANY` 参数和 `ANY` 返回
 类型保持动态通道。完整规则见[ANY 与运行时类型契约](control-flow.md#any-与运行时类型契约)。
+
+### SELECT
+
+`RULE SELECT "person" AS candidate { ... }` 按当前顺序逐项执行，显式返回布尔值。
+详见[选择范围、循环语义和 NMS 示例](selection.md)。
 
 ### GROUP
 

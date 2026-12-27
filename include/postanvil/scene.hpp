@@ -144,6 +144,11 @@ public:
 	 * @brief 替换图像信息
 	 */
 	void img_set(Image image_info) {
+		if (image_info.width != m_img.width || image_info.height != m_img.height) {
+			for (const auto& instance : m_insts) {
+				if (instance->has_mask()) throw PARuntimeError("Cannot resize image with attached masks");
+			}
+		}
 		m_img = std::move(image_info);
 	}
 
@@ -178,6 +183,7 @@ public:
 	 * @return InstanceHandle	- 不带类别上下文的实例句柄
 	 */
 	InstanceHandle inst_add(Instance instance) {
+		if (instance.has_mask()) require_mask_size(instance.mask());
 		const auto id = m_insts.size();
 		instance.set_id(id);
 		m_insts.emplace_back(std::make_unique<Instance>(std::move(instance)));
@@ -311,6 +317,15 @@ public:
 		if (prop_key == "CYN")		{ return self.cyn(m_img.height); }
 		if (prop_key == "AREAN")	{ return self.arean(m_img.width, m_img.height); }
 
+		if (prop_key == "HAS_MASK") return self.has_mask();
+		if (prop_key == "MASK_AREA") return static_cast<double>(self.mask().area());
+		if (prop_key == "MASK_AREAN") return self.mask().area() / m_img.area();
+		if (prop_key == "MASK_CX") return self.mask().cx();
+		if (prop_key == "MASK_CY") return self.mask().cy();
+		if (prop_key == "MASK_FILL") {
+			const auto area = self.mask().area();
+			return self.area() > 0 ? area / self.area() : 0.0;
+		}
 		return self.get_prop(std::string(prop_key));
 	}
 
@@ -325,6 +340,17 @@ public:
 	void inst_set_prop(const InstanceHandle& handle, std::string_view prop, Val value) {
 		require_handle_owner(handle);
 		inst_at(handle.id).set_prop(std::string(prop), std::move(value));
+	}
+
+	void inst_set_mask(const InstanceHandle& handle, Mask mask) {
+		require_handle_owner(handle);
+		require_mask_size(mask);
+		inst_at(handle.id).m_mask = std::make_shared<const Mask>(std::move(mask));
+	}
+
+	void inst_clear_mask(const InstanceHandle& handle) {
+		require_handle_owner(handle);
+		inst_at(handle.id).m_mask.reset();
 	}
 
 	// ===================== Classes =====================
@@ -691,6 +717,12 @@ private:
 		if (const auto result = inst_number(value)) { return *result; }
 		throw PARuntimeError(std::format(
 			"{} must be a positive integer, got {}", label, value));
+	}
+
+	void require_mask_size(const Mask& mask) const {
+		if (mask.width() != m_img.width || mask.height() != m_img.height) {
+			throw PARuntimeError("Mask must match original image dimensions");
+		}
 	}
 
 	// ===================== Data =====================

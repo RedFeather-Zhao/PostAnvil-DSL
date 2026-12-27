@@ -10,7 +10,7 @@
 
 ## 关键字
 
-`RULE`、`FILTER`、`ATTR`、`FUNC`、`GROUP`、`APPEND`、`SORT`、`ASC`、`DESC`、
+`RULE`、`FILTER`、`ATTR`、`FUNC`、`GROUP`、`APPEND`、`SORT`、`SELECT`、`BREAK`、`CONTINUE`、`ASC`、`DESC`、
 `FROM`、`AND`、`OR`、`NOT`、`SELF`、`NUM`、`STR`、`BOOL`、`INST`、`ANY`、
 `RETURN`、`IMPORT`、`EXPORT`、`AS`、`IF`、`ELIF`、`ELSE`、`FOR`、`IN`、
 `TRUE`、`FALSE`。
@@ -112,7 +112,7 @@ RULE FILTER "person" {
 
 ---
 
-本手册描述 PostAnvil 0.8.x 的公开行为。若文档与具体补丁版本存在差异，请以该发布版本的
+本手册描述 PostAnvil 0.9.x 的公开行为。若文档与具体补丁版本存在差异，请以该发布版本的
 `grammar/PostAnvil.g4`、公开头文件、Python 绑定和测试结果为准；内部头文件和实现细节不属于
 兼容性承诺。
 

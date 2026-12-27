@@ -1,0 +1,4 @@
+# @description 缺失的 Mask 不视作零面积。
+# @instance X 0 0 10 10 0.5
+# @expect runtime_error "Instance has no mask"
+RULE FILTER "x" { self.mask_area > 1 }

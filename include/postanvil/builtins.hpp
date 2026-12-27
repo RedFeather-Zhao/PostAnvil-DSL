@@ -220,6 +220,28 @@ inline void register_builtin_functions(detail::str_map<FunctionInfo>& functions)
 		})
 	);
 
+	const auto mask_pair = [&add](std::string name, Type result, auto operation) {
+		add(std::move(name), make_builtin(result, { T_INST, T_INST },
+			[operation](const std::vector<Val>& args, EvaluationContext& ctx) -> Val {
+				const auto& a = instance_arg(args, 0, ctx).mask();
+				const auto& b = instance_arg(args, 1, ctx).mask();
+				return operation(double(a.intersection_area(b)), double(a.area()), double(b.area()));
+			}));
+	};
+	mask_pair("_MASK_IOU", T_NUM, [](double i, double a, double b) {
+		const double u = a + b - i;
+		return u ? i / u : 0.0;
+	});
+	mask_pair("_MASK_IOF", T_NUM, [](double i, double a, double) { return a ? i / a : 0.0; });
+	mask_pair("_MASK_IOS", T_NUM, [](double i, double, double b) { return b ? i / b : 0.0; });
+	mask_pair("_MASK_INTER_AREA", T_NUM, [](double i, double, double) { return i; });
+	mask_pair("_MASK_OVERLAPS", T_BOOL, [](double i, double, double) { return i > 0; });
+	mask_pair("_MASK_CONTAINS", T_BOOL, [](double i, double a, double) { return i == a; });
+	add("_MASK_AT", make_builtin(T_BOOL, { T_INST, T_NUM, T_NUM },
+		[](const std::vector<Val>& args, EvaluationContext& ctx) -> Val {
+			return instance_arg(args, 0, ctx).mask().at(args[1].as_num(), args[2].as_num());
+		}));
+
 	//< 13. 实例交集
 	add("_INTER_AREA", make_builtin(T_NUM, { T_INST, T_INST },
 		[](const std::vector<Val>& args, EvaluationContext& ctx) -> Val {

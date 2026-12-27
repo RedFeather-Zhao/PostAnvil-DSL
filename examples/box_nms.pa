@@ -1,0 +1,13 @@
+IMPORT NUM threshold
+RULE SORT @ALL_CLASS {
+    self.conf DESC
+    self.id ASC
+}
+RULE SELECT @ALL_CLASS AS candidate {
+    FOR prev IN @KEPT {
+        IF _IOU(candidate, prev) > threshold {
+            RETURN FALSE
+        }
+    }
+    RETURN TRUE
+}

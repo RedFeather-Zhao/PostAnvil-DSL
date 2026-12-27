@@ -9,7 +9,9 @@
 
 #pragma once
 
+#include "mask.hpp"
 #include "detail.hpp"
+#include <memory>
 #include "error.hpp"
 #include "type.hpp"
 #include "utils.hpp"
@@ -26,7 +28,7 @@ namespace postanvil {
 
 /**
  * @brief 目标检测实例
- * @details Instance 只保存框、置信度和动态属性。
+ * @details Instance 保存框、置信度、可选的不可变掩码和动态属性。
  *          类别属于 Scene 中的索引关系，不属于 Instance 本身。
  */
 class Instance {
@@ -84,6 +86,12 @@ public:
 
 	[[nodiscard]] double arean(double image_width, double image_height) const noexcept {
 		return area() / (image_width * image_height);
+	}
+
+	[[nodiscard]] bool has_mask() const noexcept { return bool(m_mask); }
+	[[nodiscard]] const Mask& mask() const {
+		if (!m_mask) throw PARuntimeError("Instance has no mask");
+		return *m_mask;
 	}
 
 	// ======================== 动态属性 ============================
@@ -146,6 +154,7 @@ public:
 private:
 
 	friend class Scene;
+	std::shared_ptr<const Mask> m_mask;
 	void set_id(InstId id) noexcept {
 		m_id = id;
 	}
@@ -161,6 +170,7 @@ private:
 
 	//< 内置属性集合，方便判断是否为内置属性
 	static inline const std::set<std::string_view> s_builtin_props{
+		"HAS_MASK", "MASK_AREA", "MASK_AREAN", "MASK_CX", "MASK_CY", "MASK_FILL",
 		"W", "H", "X1", "Y1", "CONF", "CLS", "ID", "INDEX",
 		"X2", "Y2", "CX", "CY", "AREA", "ASPECT",
 		"WN", "HN", "X1N", "X2N", "Y1N", "Y2N", "CXN", "CYN", "AREAN"

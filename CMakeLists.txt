@@ -1,6 +1,6 @@
 ﻿cmake_minimum_required(VERSION 3.25)
 
-project(PostAnvil VERSION 0.8.7 LANGUAGES CXX)
+project(PostAnvil VERSION 0.9.0 LANGUAGES CXX)
 
 include(CMakePackageConfigHelpers)      # 用于生成库的 CMake 导入配置文件
 include(GNUInstallDirs)                 # 统一跨平台安装目录规范
@@ -160,6 +160,7 @@ install(FILES   # 仅暴露必要接口
 	include/postanvil/detail.hpp
 	include/postanvil/error.hpp
 	include/postanvil/instance.hpp
+	include/postanvil/mask.hpp
 	include/postanvil/scene.hpp
 	include/postanvil/type.hpp
 	include/postanvil/utils.hpp

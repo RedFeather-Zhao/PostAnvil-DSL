@@ -1,0 +1,18 @@
+# @description CONTINUE 跳过当前项，BREAK 仅退出内层循环。
+# @instance X 0 0 1 1 0.2
+# @instance X 0 0 1 1 0.8
+# @instance Y 0 0 1 1 0.8
+# @expect export_num total 2
+RULE FUNC count_good() -> NUM {
+    NUM n = 0
+    FOR cls IN @ALL_CLASS {
+        FOR obj IN cls {
+            IF obj.conf < 0.5 { CONTINUE }
+            n = n + 1
+            BREAK
+            n = n + 100
+        }
+    }
+    RETURN n
+}
+EXPORT count_good() AS total

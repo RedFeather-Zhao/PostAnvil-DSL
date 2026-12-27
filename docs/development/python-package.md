@@ -64,13 +64,13 @@ python -m pip install "postanvil[ultralytics]"
 如果拿到的是本地 wheel 文件，在 **目标 Python 环境** 中执行：
 
 ```bash
-python -m pip install /path/to/postanvil-0.8.7-cp314-cp314-linux_x86_64.whl
+python -m pip install /path/to/postanvil-0.9.0-cp314-cp314-linux_x86_64.whl
 ```
 
 Windows PowerShell 示例：
 
 ```powershell
-python -m pip install .\downloads\postanvil-0.8.7-cp314-cp314-win_amd64.whl
+python -m pip install .\downloads\postanvil-0.9.0-cp314-cp314-win_amd64.whl
 ```
 
 wheel 文件名中的 Python ABI 和平台必须与用户环境匹配。例如，`cp314-cp314-win_amd64`
@@ -149,7 +149,7 @@ python -m build --wheel --no-isolation
 产物位于 `dist/`，例如：
 
 ```text
-dist/postanvil-0.8.7-cp314-cp314-win_amd64.whl
+dist/postanvil-0.9.0-cp314-cp314-win_amd64.whl
 ```
 
 `python -m build` 只负责生成发布文件，不会自动把它安装到当前环境。构建结束后仍需执行
@@ -161,7 +161,7 @@ dist/postanvil-0.8.7-cp314-cp314-win_amd64.whl
 
 ```bash
 python -m pip install --force-reinstall --no-deps \
-  dist/postanvil-0.8.7-cp314-cp314-win_amd64.whl
+  dist/postanvil-0.9.0-cp314-cp314-win_amd64.whl
 python -m pip check
 python -c "import postanvil; print(postanvil.__version__); print(postanvil.__file__)"
 ```
@@ -169,7 +169,7 @@ python -c "import postanvil; print(postanvil.__version__); print(postanvil.__fil
 Windows PowerShell 可以写成一行：
 
 ```powershell
-python -m pip install --force-reinstall --no-deps .\dist\postanvil-0.8.7-cp314-cp314-win_amd64.whl
+python -m pip install --force-reinstall --no-deps .\dist\postanvil-0.9.0-cp314-cp314-win_amd64.whl
 ```
 
 从工程根目录运行仓库自带的冒烟测试：
@@ -346,7 +346,7 @@ python -m pip install "postanvil[ultralytics]"
 对本地 wheel 安装可选依赖：
 
 ```bash
-python -m pip install "./dist/postanvil-0.8.7-<python>-<abi>-<platform>.whl[ultralytics]"
+python -m pip install "./dist/postanvil-0.9.0-<python>-<abi>-<platform>.whl[ultralytics]"
 ```
 
 编译一次规则，然后复用于每个 `Results`：
@@ -380,7 +380,7 @@ print(output.cls_inst_count("PERSON"))
 使用中心点。跟踪结果中的 track ID 会保存在实例动态属性 `YOLO_TRACK_ID` 中并在
 写回时恢复。
 
-该集成目前只支持普通轴对齐目标检测框。为避免框与附加数据错位，包含分割掩码、
+适配器支持轴对齐检测框和原图尺寸的实例分割掩码。包含
 关键点、OBB、分类结果、语义掩码或深度数据的 `Results` 不允许写回。PostAnvil
 动态属性和类别属性没有对应的 YOLO 张量字段，只保留在 `Scene` 中。若 `GROUP`、
 `APPEND` 或类别修改产生模型名称表之外的新类别，默认会报错；确认需要分配新类别 ID
@@ -399,12 +399,12 @@ Ultralytics `Results` 和 `Boxes` 的字段定义见其
 2. `pyproject.toml` 中的 `[project].version`；
 3. `src/api.cpp` 中 `postanvil::version()` 返回的字符串。
 
-例如发布 `0.8.7` 时，三处都必须改为 `0.8.7`。然后执行：
+例如发布 `0.9.0` 时，三处都必须改为 `0.9.0`。然后执行：
 
 ```bash
 python -m build --wheel
-python -m pip install --force-reinstall --no-deps dist/postanvil-0.8.7-<python>-<abi>-<platform>.whl
-python -c "import importlib.metadata as m, postanvil; assert m.version('postanvil') == '0.8.7'; assert postanvil.__version__ == '0.8.7'"
+python -m pip install --force-reinstall --no-deps dist/postanvil-0.9.0-<python>-<abi>-<platform>.whl
+python -c "import importlib.metadata as m, postanvil; assert m.version('postanvil') == '0.9.0'; assert postanvil.__version__ == '0.9.0'"
 python -m pip check
 ```
 

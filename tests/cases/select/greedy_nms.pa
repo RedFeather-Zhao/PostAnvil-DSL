@@ -1,0 +1,20 @@
+# @description 被抑制的 B 不能再抑制 C。各类别独立选择。
+# @instance PERSON 3 0 10 10 0.8
+# @instance PERSON 6 0 10 10 0.7
+# @instance PERSON 0 0 10 10 0.9
+# @instance CAR 3 0 10 10 0.9
+# @expect ids PERSON 3 2
+# @expect ids CAR 4
+# @expect inst_count 4
+RULE SORT @ALL_CLASS {
+    self.conf DESC
+    self.id ASC
+}
+RULE SELECT @ALL_CLASS AS candidate {
+    FOR kept IN @KEPT {
+        IF _IOU(candidate, kept) > 0.5 {
+            RETURN FALSE
+        }
+    }
+    RETURN TRUE
+}

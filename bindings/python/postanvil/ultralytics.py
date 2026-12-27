@@ -1,4 +1,4 @@
-"""Adapters between Ultralytics detection results and PostAnvil scenes.
+"""Adapters between Ultralytics detection or instance segmentation results and PostAnvil scenes.
 
 The module deliberately avoids importing Ultralytics at import time.  Users who
 need this integration can install the optional dependency with
@@ -17,7 +17,6 @@ from ._postanvil import ALL_INST, Image, Instance, PARuntimeError, Scene
 _TRACK_ID_PROPERTY = "YOLO_TRACK_ID"
 _CLASS_ID_PROPERTY = "YOLO_CLASS_ID"
 _UNSUPPORTED_RESULT_FIELDS = (
-    "masks",
     "keypoints",
     "obb",
     "probs",
@@ -43,13 +42,15 @@ def _require_detection_result(result: Any) -> None:
         raise TypeError("Expected an Ultralytics Results-like object")
 
     boxes = getattr(result, "boxes", None)
+    if boxes is None and getattr(result, "masks", None) is not None:
+        raise ValueError("Instance masks require matching boxes")
     if boxes is None and any(
         getattr(result, field, None) is not None
         for field in _UNSUPPORTED_RESULT_FIELDS
     ):
         raise ValueError(
             "Only axis-aligned object-detection results are supported; "
-            "classification, segmentation, pose, OBB, semantic-mask, and "
+            "classification, pose, OBB, semantic-mask, and "
             "depth results require task-specific adapters"
         )
 
@@ -63,7 +64,7 @@ def _require_user_class_name(name: str) -> None:
 
 
 def from_ultralytics(result: Any) -> Scene:
-    """Convert one Ultralytics detection ``Results`` object to a Scene.
+    """Convert one Ultralytics detection or instance segmentation ``Results`` object to a Scene.
 
     Coordinates are read from ``boxes.xyxy`` because PostAnvil stores the
     top-left corner plus width and height.  Tracking IDs, when present, are
@@ -97,6 +98,24 @@ def from_ultralytics(result: Any) -> Scene:
     if track_ids is not None and len(track_ids) != len(coordinates):
         raise ValueError("Ultralytics tracking IDs and boxes differ in length")
 
+    mask_array = None
+    masks = getattr(result, "masks", None)
+    if masks is not None:
+        data = getattr(masks, "data", None)
+        if getattr(data, "shape", None) != (len(coordinates), height, width):
+            raise ValueError(
+                "Masks must match boxes and orig_shape to avoid desynchronised results. "
+                "Use retina_masks=True"
+            )
+        import numpy as np
+
+        mask_array = data.detach().cpu().numpy() if hasattr(data, "detach") else np.asarray(data)
+        if mask_array.dtype not in (np.uint8, np.bool_) and not np.all(
+            (mask_array == 0) | (mask_array == 1)
+        ):
+            raise ValueError("Expected binary masks")
+        mask_array = mask_array.astype(np.uint8, copy=False)
+
     for index, (xyxy, confidence, raw_class_id) in enumerate(
         zip(coordinates, confidences, class_ids)
     ):
@@ -120,6 +139,8 @@ def from_ultralytics(result: Any) -> Scene:
         if track_ids is not None:
             instance.set_property(_TRACK_ID_PROPERTY, float(track_ids[index]))
         handle = scene.inst_add(instance)
+        if mask_array is not None:
+            scene.inst_set_mask(handle, width, height, mask_array[index].tobytes())
         scene.cls_add_inst(names[class_id], handle)
 
     return scene
@@ -145,7 +166,7 @@ def update_ultralytics(
     *,
     allow_new_classes: bool = False,
 ) -> Any:
-    """Update an Ultralytics detection result from a PostAnvil scene.
+    """Update an Ultralytics detection or instance segmentation result from a PostAnvil scene.
 
     The supplied ``result`` is updated in place and returned.  Dynamic and
     class-level PostAnvil properties remain in ``scene`` because the native
@@ -162,6 +183,11 @@ def update_ultralytics(
     next_class_id = max(names, default=-1) + 1
     tracked = bool(getattr(result.boxes, "is_track", False))
     rows: list[list[float]] = []
+    masks = getattr(result, "masks", None)
+    mask_rows: list[bytes] = []
+    height, width = result.orig_shape
+    if masks is not None and (scene.image.width, scene.image.height) != (width, height):
+        raise ValueError("Scene dimensions differ from result.orig_shape")
 
     # PostAnvil 允许同一实例 ID 出现在多个类别中，YOLO 的一行结果则只能属于
     # 一个类别。优先保留适配器记录的原始 YOLO 类别；若该关系已被过滤，必须
@@ -243,6 +269,10 @@ def update_ultralytics(
                     ) from error
                 row.append(track_id)
             row.extend((float(instance.confidence), float(class_id)))
+            if instance.has_mask != (masks is not None):
+                raise ValueError("Each output box must match the result mask layout")
+            if masks is not None:
+                mask_rows.append(instance.mask_bytes())
             rows.append(row)
 
     source_data = result.boxes.data
@@ -252,8 +282,16 @@ def update_ultralytics(
     else:
         new_boxes = source_data.new_empty((0, column_count))
 
+    if masks is not None:
+        import numpy as np
+
+        # Build both tensors before mutating Results. Keep the original mask dtype/device.
+        pixels = np.frombuffer(bytearray().join(mask_rows), dtype=np.uint8)
+        new_masks = masks.data.new_tensor(pixels.reshape(len(rows), height, width))
+        result.update(boxes=new_boxes, masks=new_masks)
+    else:
+        result.update(boxes=new_boxes)
     result.names = names
-    result.update(boxes=new_boxes)
     return result
 
 

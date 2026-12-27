@@ -151,7 +151,8 @@ for detection in model("image.jpg"):
 Ultralytics 类别名不得为保留名 `ALL_INST`；适配器会明确拒绝这种输入，
 防止模型标签与内置类别冲突。写回 YOLO 时仅枚举普通类别，不会输出 `ALL_INST`。
 
-当前适配器只允许把普通轴对齐检测框写回 YOLO。分割、姿态、OBB、分类、语义掩码和
+适配器支持轴对齐检测框和[实例分割](../dsl/selection.md)。分割推理请显式传入 `retina_masks=True`。
+姿态、OBB、分类、语义掩码和
 深度结果包含与框逐项关联的额外数据，单独更新框会造成不同步，因此会被明确拒绝。
 动态属性、类别属性和导出值只保留在 `Scene`。新类别默认不写入 YOLO 名称表；确需新增
 类别时传入 `allow_new_classes=True`。一个 PostAnvil 实例可以属于多个类别，但 YOLO 单个

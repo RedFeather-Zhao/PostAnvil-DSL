@@ -18,7 +18,7 @@ namespace postanvil {
 // ========================= API Functions ==========================
 
 const char* version() noexcept {
-	return "0.8.7";
+	return "0.9.0";
 }
 
 // ========================= API Classes ==========================

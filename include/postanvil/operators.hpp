@@ -114,10 +114,6 @@ struct EvaluationContext {
 		return handle;
 	}
 
-	Scene to_result() const {
-		return scene;
-	}
-
 	void push_scope() {
 		local_stack.emplace_back();
 	}
@@ -194,6 +190,14 @@ public:
 	std::vector<detail::str_map<Val>> local_stack;	// 栈空间，存储局部变量
 	std::queue<Scene> frame_cache;					// 临近帧缓存
 
+	// SELECT 每个类别独立维护，只有已通过选择的 ID 可见。
+	Scene::InstIdList kept;
+	std::string selection_class;
+	enum class LoopControl { None, Break, Continue };
+	LoopControl loop_control = LoopControl::None;
+	bool block_finished() const {
+		return is_returned || loop_control != LoopControl::None;
+	}
 	InstanceHandle curr_handle;						// 当前实例及其类名上下文
 	bool is_returned			= true;				// 当前函数返回
 	Val return_value;								// 函数返回缓存
@@ -235,6 +239,7 @@ struct ClassSelector {
  */
 enum class OperatorKind {
 	OP_BASE,      // 基类，抽象类型
+	OP_SELECT,
 	OP_FILTER,    // 过滤算子
 	OP_ATTRIBUTE, // 属性算子
 	OP_GROUP,     // 分组算子
@@ -250,6 +255,7 @@ static const char* operation_kind_to_string(OperatorKind kind) {
 	switch (kind) {
 	using enum postanvil::OperatorKind;
 	case OP_BASE:		return "BASE";
+	case OP_SELECT:     return "SELECT";
 	case OP_FILTER:		return "FILTER";
 	case OP_ATTRIBUTE:	return "ATTRIBUTE";
 	case OP_GROUP:		return "GROUP";
@@ -283,11 +289,47 @@ public:
 
 };
 
-// ====================== FilterOperator ========================
+// ====================== SelectOperator ========================
 
 /**
- * @brief 过滤算子，按条件保留或丢弃实例
+ * @brief 按输入顺序选择，完成后统一替换当前类别成员
  */
+struct SelectOperator : SceneOperator {
+	ClassSelector target;
+	std::string candidate;
+	std::vector<StatementFunc> body;
+
+	SelectOperator() : SceneOperator(OperatorKind::OP_SELECT) {}
+
+	void apply(EvaluationContext& ctx) const override {
+		for (const auto& name : target.resolve_classes(ctx)) {
+			if (!ctx.scene.cls_exists(name)) continue;
+			ctx.selection_class = name;
+			ctx.kept.clear();
+			const auto& ids = ctx.scene.cls_insts(name);
+			ctx.kept.reserve(ids.size());
+			for (auto id : ids) {
+				auto scope = ctx.enter_instance({ id, name });
+				ctx.push_scope();
+				ctx.define_var(candidate, ctx.curr_handle);
+				for (const auto& stmt : body) {
+					stmt(ctx);
+					if (ctx.is_returned) break;
+				}
+				ctx.pop_scope();
+				if (!ctx.is_returned || ctx.return_value.type() != Type::T_BOOL) {
+					throw PARuntimeError("SELECT must return BOOL for each candidate");
+				}
+				ctx.is_returned = false;
+				if (ctx.return_value.as_bool()) ctx.kept.push_back(id);
+			}
+			ctx.scene.cls_set_insts(name, std::move(ctx.kept));
+		}
+	}
+};
+
+// ====================== FilterOperator ========================
+
 struct FilterOperator : SceneOperator {
 	ClassSelector target;
 	std::vector<BoolFunc> conditions; // 过滤条件列表，全部满足才保留

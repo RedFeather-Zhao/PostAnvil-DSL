@@ -1,0 +1,11 @@
+# @description FOR 可以使用候选实例的类别表达式，循环期间仍看到输入快照。
+# @instance X 0 0 10 10 0.5
+# @instance X 1 0 10 10 0.9
+# @expect ids X 2
+RULE SELECT "x" AS candidate {
+    NUM n = 0
+    FOR obj IN candidate.cls {
+        n = n + 1
+    }
+    RETURN n == 2 AND candidate.index == 2
+}

@@ -1,0 +1,4 @@
+# @description 对每个候选检查返回路径。
+# @instance X 0 0 10 10 0.5
+# @expect runtime_error "SELECT must return BOOL"
+RULE SELECT "x" AS c { IF FALSE { RETURN TRUE } }

@@ -208,4 +208,38 @@ except postanvil.PARuntimeError as error:
 else:
     raise AssertionError("ANY must not bypass BOOL checking with a NUM value")
 
+seg = postanvil.Scene(postanvil.Image(2, 2))
+a, b = [seg.inst_add(postanvil.Instance(0, 0, 2, 2, 0.8)) for _ in range(2)]
+seg.inst_set_mask(a, 2, 2, bytes([1, 1, 0, 0]))
+seg.inst_set_mask(b, 2, 2, bytes([1, 0, 0, 0]))
+assert seg.inst_at(a.id).mask_bytes() == bytes([1, 1, 0, 0])
+expect_runtime_error(lambda: seg.inst_set_mask(a, 2, 1, bytes(2)), "dimensions")
+expect_runtime_error(lambda: seg.inst_set_mask(a, 2, 2, bytes([0, 2, 1, 0])), "binary")
+expect_runtime_error(lambda: seg.inst_clear_mask(foreign), "different Scene")
+expect_runtime_error(lambda: seg.inst_set_prop(a, "MASK_AREA", 3), "read-only")
+seg.io_import("bad", foreign)
+expect_runtime_error(lambda: postanvil.compile(
+    "IMPORT INST bad\nEXPORT _MASK_IOU(bad, _INST_ID(1)) AS z"
+).evaluate(seg), "different Scene")
+mask_output = postanvil.compile("""
+INST a = _INST_ID(1)
+INST b = _INST_ID(2)
+EXPORT _MASK_IOF(a,b) AS iof, _MASK_IOS(a,b) AS ios
+EXPORT _MASK_INTER_AREA(a,b) AS intersection
+EXPORT _MASK_AT(a,1,0) AND _MASK_CONTAINS(b,a) AND _MASK_OVERLAPS(a,b) AS relations
+RULE SELECT ALL_INST AS c {
+    FOR prev IN @KEPT {
+        IF _MASK_IOU(c,prev) > 0.4 { RETURN FALSE }
+    }
+    RETURN c.has_mask AND c.mask_fill > 0
+}
+""").evaluate(seg)
+assert mask_output.io_export("iof") == 0.5
+assert mask_output.io_export("ios") == mask_output.io_export("intersection") == 1
+assert mask_output.io_export("relations")
+assert mask_output.all_inst_ids() == [1]
+assert mask_output.inst_prop(a, "mask_arean") == 0.5
+mask_output.inst_clear_mask(a)
+assert not mask_output.inst_at(a.id).has_mask and seg.inst_at(a.id).has_mask
+
 print(f"PostAnvil {postanvil.__version__}: Python smoke test passed")

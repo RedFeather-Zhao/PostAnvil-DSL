@@ -312,11 +312,11 @@ Python wheel 和 Android SDK 工作流；所有平台成功后，下载正式发
 `SHA256SUMS.txt`，并创建同名 GitHub Release。任一平台失败时不会发布不完整版本。
 
 发布前必须确保标签版本与 `CMakeLists.txt`、`pyproject.toml` 和 `src/api.cpp` 中的
-版本一致。例如发布 `0.8.7`：
+版本一致。例如发布 `0.9.0`：
 
 ```bash
-git tag v0.8.7
-git push origin v0.8.7
+git tag v0.9.0
+git push origin v0.9.0
 ```
 
 Release 附件包括：

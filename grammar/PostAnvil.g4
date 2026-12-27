@@ -2,7 +2,7 @@
 
 // ============================================================
 //  PostAnvil DSL 语法 (ANTLR4 / C++ target)
-//  版本 0.8.7  —  2026-12-26
+//  版本 0.9.0  —  2026-12-26
 // ============================================================
 
 options {
@@ -18,6 +18,7 @@ FILTER    : 'FILTER';
 ATTR      : 'ATTR';
 FUNC      : 'FUNC';
 SORT      : 'SORT';
+SELECT    : 'SELECT';
 GROUP     : 'GROUP';
 APPEND    : 'APPEND';
 FROM      : 'FROM';
@@ -45,6 +46,8 @@ ALL_INST  : 'ALL_INST';
 
 // ---------- 控制 ----------
 RETURN    : 'RETURN';
+BREAK     : 'BREAK';
+CONTINUE  : 'CONTINUE';
 IF        : 'IF';
 ELIF      : 'ELIF';
 ELSE      : 'ELSE';
@@ -189,6 +192,7 @@ rule_
     | group_rule
     | append_rule
     | sort_rule
+    | select_rule
     | func_rule
     ;
 
@@ -227,6 +231,13 @@ sort_rule
       sort_block
     ;
 
+// 顺序选择，@KEPT 仅在本规则的 FOR 中可用
+select_rule
+    : RULE SELECT class_selector AS candidate=IDENTIFIER
+      newlines?
+      stmt_block
+    ;
+
 // FUNC 规则
 func_rule
     : RULE FUNC name=IDENTIFIER '(' typed_params? ')' (ARROW return_type=type)?
@@ -260,6 +271,7 @@ statement
     | forStmt                       # StmtFor
     | expr                          # StmtExpr
     | RETURN expr                   # StmtReturn
+    | (BREAK | CONTINUE)            # StmtLoopControl
     ;
 
 // --- 控制流 ---
@@ -321,7 +333,8 @@ class_group
     ;
 
 for_source
-    : class_expr
+    : ALL_INST
+    | expr
     | class_group
     ;
 

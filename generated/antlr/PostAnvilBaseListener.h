@@ -73,6 +73,9 @@ public:
   virtual void enterSort_rule(PostAnvilParser::Sort_ruleContext * /*ctx*/) override { }
   virtual void exitSort_rule(PostAnvilParser::Sort_ruleContext * /*ctx*/) override { }
 
+  virtual void enterSelect_rule(PostAnvilParser::Select_ruleContext * /*ctx*/) override { }
+  virtual void exitSelect_rule(PostAnvilParser::Select_ruleContext * /*ctx*/) override { }
+
   virtual void enterFunc_rule(PostAnvilParser::Func_ruleContext * /*ctx*/) override { }
   virtual void exitFunc_rule(PostAnvilParser::Func_ruleContext * /*ctx*/) override { }
 
@@ -108,6 +111,9 @@ public:
 
   virtual void enterStmtReturn(PostAnvilParser::StmtReturnContext * /*ctx*/) override { }
   virtual void exitStmtReturn(PostAnvilParser::StmtReturnContext * /*ctx*/) override { }
+
+  virtual void enterStmtLoopControl(PostAnvilParser::StmtLoopControlContext * /*ctx*/) override { }
+  virtual void exitStmtLoopControl(PostAnvilParser::StmtLoopControlContext * /*ctx*/) override { }
 
   virtual void enterIfStmt(PostAnvilParser::IfStmtContext * /*ctx*/) override { }
   virtual void exitIfStmt(PostAnvilParser::IfStmtContext * /*ctx*/) override { }

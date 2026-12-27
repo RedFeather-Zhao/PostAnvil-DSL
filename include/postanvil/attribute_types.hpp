@@ -28,6 +28,9 @@ namespace postanvil::attribute_types {
 constexpr Type instance_property(std::string_view prop) noexcept
 {
 	using enum Type;
+	if (prop == "HAS_MASK") return T_BOOL;
+	if (prop == "MASK_AREA" || prop == "MASK_AREAN" || prop == "MASK_CX"
+		|| prop == "MASK_CY" || prop == "MASK_FILL") return T_NUM;
 	if (prop == "CLS") {
 		return T_STR;
 	}

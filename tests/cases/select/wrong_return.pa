@@ -1,0 +1,4 @@
+# @description 选择必须返回布尔值。
+# @expect compile_error semantic
+# @expect compile_what_contains "SELECT must return BOOL"
+RULE SELECT ALL_INST AS c { RETURN 1 }

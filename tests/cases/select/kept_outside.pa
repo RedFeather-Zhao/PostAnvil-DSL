@@ -1,0 +1,7 @@
+# @description 选择之外不能读取已选集合。
+# @expect compile_error semantic
+# @expect compile_what_contains "only available inside SELECT"
+RULE FUNC f() -> BOOL {
+    FOR p IN @KEPT { RETURN TRUE }
+    RETURN FALSE
+}

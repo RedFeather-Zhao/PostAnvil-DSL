@@ -123,6 +123,11 @@ PYBIND11_MODULE(_postanvil, module)
         .def_property("width", &Instance::w, &Instance::set_w)
         .def_property("height", &Instance::h, &Instance::set_h)
         .def_property("confidence", &Instance::conf, &Instance::set_conf)
+        .def_property_readonly("has_mask", &Instance::has_mask)
+        .def("mask_bytes", [](const Instance& self) {
+            const auto data = self.mask().pixels();
+            return py::bytes(reinterpret_cast<const char*>(data.data()), data.size());
+        })
         .def_property_readonly("id", &Instance::id)
         .def_property_readonly("x2", &Instance::x2)
         .def_property_readonly("y2", &Instance::y2)
@@ -188,6 +193,13 @@ PYBIND11_MODULE(_postanvil, module)
                              std::string name) {
             return to_python(self.inst_prop(handle, name));
         })
+        .def("inst_set_mask", [](Scene& self, const InstanceHandle& handle,
+                                 std::uint32_t width, std::uint32_t height, py::bytes data) {
+            const auto pixels = static_cast<std::string_view>(data);
+            self.inst_set_mask(handle, Mask(width, height, {
+                reinterpret_cast<const std::uint8_t*>(pixels.data()), pixels.size()}));
+        }, py::arg("handle"), py::arg("width"), py::arg("height"), py::arg("data"))
+        .def("inst_clear_mask", &Scene::inst_clear_mask, py::arg("handle"))
         .def("inst_set_prop", [](Scene& self,
                                  const InstanceHandle& handle,
                                  std::string name,

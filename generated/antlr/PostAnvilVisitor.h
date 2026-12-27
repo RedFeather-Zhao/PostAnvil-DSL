@@ -57,6 +57,8 @@ public:
 
     virtual std::any visitSort_rule(PostAnvilParser::Sort_ruleContext *context) = 0;
 
+    virtual std::any visitSelect_rule(PostAnvilParser::Select_ruleContext *context) = 0;
+
     virtual std::any visitFunc_rule(PostAnvilParser::Func_ruleContext *context) = 0;
 
     virtual std::any visitAttr_def(PostAnvilParser::Attr_defContext *context) = 0;
@@ -80,6 +82,8 @@ public:
     virtual std::any visitStmtExpr(PostAnvilParser::StmtExprContext *context) = 0;
 
     virtual std::any visitStmtReturn(PostAnvilParser::StmtReturnContext *context) = 0;
+
+    virtual std::any visitStmtLoopControl(PostAnvilParser::StmtLoopControlContext *context) = 0;
 
     virtual std::any visitIfStmt(PostAnvilParser::IfStmtContext *context) = 0;
 

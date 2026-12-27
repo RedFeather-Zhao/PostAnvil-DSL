@@ -50,6 +50,10 @@ FOR obj IN <类别表达式> {
 }
 ```
 
+`FOR` 的来源支持返回字符串的表达式，如 `FOR obj IN candidate.cls`。进入循环时只求值一次。
+`BREAK` 退出最内层循环，`CONTINUE` 跳到下一项。在循环外使用会产生编译错误。
+在 [SELECT](selection.md) 内还可以遍历 `@KEPT`。
+
 普通类别循环中，循环变量的类型为 `INST`，可读取 `obj.conf`、`obj.area` 等属性，也可赋给其他 `INST` 变量或传入函数：
 
 ```postanvil

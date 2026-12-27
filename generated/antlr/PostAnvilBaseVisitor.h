@@ -91,6 +91,10 @@ public:
     return visitChildren(ctx);
   }
 
+  virtual std::any visitSelect_rule(PostAnvilParser::Select_ruleContext *ctx) override {
+    return visitChildren(ctx);
+  }
+
   virtual std::any visitFunc_rule(PostAnvilParser::Func_ruleContext *ctx) override {
     return visitChildren(ctx);
   }
@@ -136,6 +140,10 @@ public:
   }
 
   virtual std::any visitStmtReturn(PostAnvilParser::StmtReturnContext *ctx) override {
+    return visitChildren(ctx);
+  }
+
+  virtual std::any visitStmtLoopControl(PostAnvilParser::StmtLoopControlContext *ctx) override {
     return visitChildren(ctx);
   }
 

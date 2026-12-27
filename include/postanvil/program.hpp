@@ -49,7 +49,7 @@ public:
 			}
 		}
 
-		return ctx.to_result();
+		return std::move(ctx.scene);
 	}
 
 	std::vector<std::unique_ptr<SceneOperator>> operators;	// 算子执行序列

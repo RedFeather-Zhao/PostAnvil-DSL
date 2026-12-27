@@ -63,6 +63,8 @@ public:
 	CompiledProgram compile(std::string_view source) {
 		// 重置编译状态
 		m_program = CompiledProgram();
+		m_selecting = false;
+		m_loop_depth = 0;
 		m_current_filter.reset();
 		m_current_attr.reset();
 		m_current_group.reset();
@@ -200,6 +202,24 @@ private: // Listener 回调实现
 		if (m_current_vardef) {
 			m_program.operators.emplace_back(std::move(m_current_vardef));
 		}
+	}
+
+	// =========================== SELECT ===========================
+
+	void enterSelect_rule(::PostAnvilParser::Select_ruleContext* ctx) override {
+		m_current_kind = RuleKind::SELECT;
+		auto op = std::make_unique<SelectOperator>();
+		op->target = compileClassSelector(ctx->class_selector());
+		op->candidate = utils::get_upper_text(ctx->candidate);
+		m_type_scope.push();
+		m_type_scope.set_local(op->candidate, Type::T_INST);
+		m_selecting = true;
+		for (auto* stmt : ctx->stmt_block()->statement()) {
+			op->body.emplace_back(compileFuncStatement(stmt));
+		}
+		m_selecting = false;
+		m_type_scope.pop();
+		m_program.operators.emplace_back(std::move(op));
 	}
 
 	// =========================== FILTER ===========================
@@ -414,7 +434,7 @@ private: // Listener 回调实现
 				ctx.define_var(param_names[i], args[i]);
 			}
 			for (auto& stmt : body_stmts) {
-				if (ctx.is_returned) {
+				if (ctx.block_finished()) {
 					break;
 				}
 				stmt(ctx);
@@ -564,7 +584,7 @@ private: // Listener 回调实现
 				}
 				ctx.push_scope();
 				for (auto& stmt : branch.stmts) {
-					if (ctx.is_returned) {
+					if (ctx.block_finished()) {
 						break;
 					}
 					stmt(ctx);
@@ -586,63 +606,67 @@ private: // Listener 回调实现
 		std::string loop_var = utils::get_upper_text(ctx->IDENTIFIER());
 		auto* source = ctx->for_source();
 		StrFunc class_expr;
-		enum class ForSourceKind { CLASS, ALL_CLASSES };
+		enum class ForSourceKind { CLASS, ALL_CLASSES, KEPT };
 		ForSourceKind source_kind = ForSourceKind::CLASS;
 		Type loop_type = Type::T_INST;
 		if (source->class_group()) {
-			auto group_name = parseBuiltinGroup(source->class_group());
-			source_kind = ForSourceKind::ALL_CLASSES;
-			loop_type = Type::T_STR;
+			auto* group = source->class_group();
+			if (utils::get_upper_text(group->IDENTIFIER()) == "KEPT") {
+				if (!m_selecting) {
+					report_semantic_error("@KEPT is only available inside SELECT", group);
+				}
+				source_kind = ForSourceKind::KEPT;
+			}
+			else {
+				parseBuiltinGroup(group);
+				source_kind = ForSourceKind::ALL_CLASSES;
+				loop_type = Type::T_STR;
+			}
+		}
+		else if (source->ALL_INST()) {
+			class_expr = [](EvaluationContext&) { return std::string(Scene::ALL_INST_CLASS); };
 		}
 		else {
-			class_expr = m_expr_compiler.compileClassExpr(source->class_expr());
+			class_expr = m_expr_compiler.compileAsStr(source->expr());
 		}
 		m_type_scope.set_local(loop_var, loop_type);
 
 		std::vector<StatementFunc> body_stmts;
+		++m_loop_depth;
 		for (auto* stmt : ctx->stmt_block()->statement()) {
 			body_stmts.emplace_back(compileFuncStatement(stmt));
 		}
+		--m_loop_depth;
 		m_type_scope.pop();
 
-		return [loop_var, class_expr, source_kind, body_stmts](EvaluationContext& ctx) {
-			if (source_kind == ForSourceKind::ALL_CLASSES) {
-				for (const auto& cls_name : ctx.scene.cls_names()) {
-					ctx.push_scope();
-					ctx.define_var(loop_var, cls_name);
-					for (auto& stmt : body_stmts) {
-						if (ctx.is_returned) {
-							break;
-						}
-						stmt(ctx);
-					}
-					ctx.pop_scope();
-					if (ctx.is_returned) {
-						break;
-					}
-				}
-				return;
-			}
-			// 普通类别
-			std::string cls_name = class_expr(ctx);
-			if (!ctx.scene.cls_exists(cls_name)) {
-				return;
-			}
-
-			for (const auto id : ctx.scene.cls_insts(cls_name)) {
+		return [loop_var, class_expr, source_kind, body = std::move(body_stmts)](EvaluationContext& ctx) {
+			auto visit = [&](Val value) {
 				ctx.push_scope();
-				auto current = ctx.enter_instance(InstanceHandle{ id, cls_name });
-				ctx.define_var(loop_var, Val(ctx.curr_handle));
-				for (auto& stmt : body_stmts) {
-					if (ctx.is_returned) {
-						break;
-					}
+				ctx.define_var(loop_var, std::move(value));
+				for (const auto& stmt : body) {
 					stmt(ctx);
+					if (ctx.block_finished()) break;
 				}
 				ctx.pop_scope();
-				if (ctx.is_returned) {
-					break;
+				using Control = EvaluationContext::LoopControl;
+				const auto control = std::exchange(ctx.loop_control, Control::None);
+				return ctx.is_returned || control == Control::Break;
+			};
+			if (source_kind == ForSourceKind::ALL_CLASSES) {
+				for (const auto& name : ctx.scene.cls_names()) {
+					if (visit(name)) break;
 				}
+				return;
+			}
+			const bool kept = source_kind == ForSourceKind::KEPT;
+			std::string cls_name = kept ? ctx.selection_class : class_expr(ctx);
+			utils::to_upper_inplace(cls_name);
+			if (!ctx.scene.cls_exists(cls_name)) return;
+
+			const auto& ids = kept ? ctx.kept : ctx.scene.cls_insts(cls_name);
+			for (const auto id : ids) {
+				auto current = ctx.enter_instance({ id, cls_name });
+				if (visit(ctx.curr_handle)) break;
 			}
 		};
 	}
@@ -687,7 +711,12 @@ private: // Listener 回调实现
 	 */
 	StatementFunc compileFuncReturn(::PostAnvilParser::StmtReturnContext* ctx) {
 		auto typed = m_expr_compiler.compile(ctx->expr());
-		if (auto it = m_program.functions.find(m_current_func->name);
+		if (m_selecting) {
+			if (!type_compatible(typed.type, Type::T_BOOL)) {
+				report_semantic_error("SELECT must return BOOL", ctx);
+			}
+		}
+		else if (auto it = m_program.functions.find(m_current_func->name);
 			it != m_program.functions.end())
 		{
 			Type declared = it->second.ret_type;
@@ -709,6 +738,12 @@ private: // Listener 回调实现
 		::PostAnvilParser::StatementContext* ctx,
 		bool implicit_return = false)
 	{
+		if (auto* control = dynamic_cast<::PostAnvilParser::StmtLoopControlContext*>(ctx)) {
+			if (!m_loop_depth) report_semantic_error("BREAK and CONTINUE require a FOR loop", ctx);
+			using Control = EvaluationContext::LoopControl;
+			auto action = control->BREAK() ? Control::Break : Control::Continue;
+			return [action](EvaluationContext& ctx) { ctx.loop_control = action; };
+		}
 		if (auto* varDef = dynamic_cast<::PostAnvilParser::StmtVarDefContext*>(ctx)) {
 			return compileFuncVarDef(varDef);
 		}
@@ -792,6 +827,8 @@ private:
 	//====================== Context ======================//
 
 	detail::ScopeChain<Type>			m_type_scope;						// 变量类型作用域，局部变量、全局变量、函数参数
+	unsigned m_loop_depth = 0;
+	bool m_selecting = false;
 	RuleKind							m_current_kind = RuleKind::FILTER;	// 当前编译的规则类型
 	CompiledProgram						m_program;							// 编译程序
 
