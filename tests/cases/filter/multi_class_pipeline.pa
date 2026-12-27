@@ -1,0 +1,22 @@
+# @description 多条规则组成管道：先按 @ALL_CLASS 过滤，再按类别分别筛选。
+# @instance PERSON 0 0 30 30 0.90
+# @instance PERSON 0 0 15 15 0.90
+# @instance PERSON 0 0 30 30 0.30
+# @instance VEHICLE 0 0 150 50 0.90
+# @instance VEHICLE 0 0 80 50 0.90
+# @instance ANIMAL 0 0 10 10 0.90
+# @expect count PERSON 1
+# @expect ids PERSON 1
+# @expect count VEHICLE 1
+# @expect ids VEHICLE 4
+# @expect count ANIMAL 1
+# @expect ids ANIMAL 6
+RULE FILTER @ALL_CLASS {
+	self.conf > 0.5
+}
+RULE FILTER "person" {
+	self.w > 20
+}
+RULE FILTER "vehicle" {
+	self.w > 100
+}

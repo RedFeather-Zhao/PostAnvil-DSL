@@ -7,7 +7,7 @@ build-backend = "scikit_build_core.build"
 
 [project]
 name = "postanvil"
-version = "0.8.0"
+version = "0.8.7"
 description = "PostAnvil object-detection post-processing DSL"
 readme = "README.md"
 requires-python = ">=3.9"
@@ -36,6 +36,7 @@ cmake.args = [
   "-DPOSTANVIL_BUILD_STATIC=ON",
   "-DPOSTANVIL_BUILD_SHARED=OFF"
 ]
+install.components = ["python"]
 wheel.packages = ["bindings/python/postanvil"]
 sdist.include = [
   "bindings/python/**",

@@ -1,0 +1,12 @@
+# @description 过滤条件可以组合使用中心点、右下角、宽高比等派生只读属性。
+# @instance AA 0 0 100 100 0.50
+# @instance AA 41 0 20 20 0.50
+# @instance AA 41 41 20 20 0.50
+# @expect count AA 1
+# @expect ids AA 3
+RULE FILTER "aa" {
+	self.cx > 50
+	self.cy > 50
+	self.x2 < 200
+	self.aspect >= 1.0
+}

@@ -1,0 +1,8 @@
+RULE FUNC f() -> NUM {
+	NUM value = 1
+	value = "wrong"
+	RETURN value
+}
+# @expect compile_error semantic
+# @expect compile_what_contains "variable 'VALUE' is NUM, assigned STR"
+# @description 局部变量赋值不能改变已声明类型。

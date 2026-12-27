@@ -1,0 +1,10 @@
+# @description 字面量 FALSE 过滤掉类别的全部成员，但真实实例和 ALL_INST 不受影响。
+# @instance A 0 0 10 10 0.90
+# @instance A 0 0 10 10 0.60
+# @expect count A 0
+# @expect ids A
+# @expect count ALL_INST 2
+# @expect inst_count 2
+RULE FILTER @ALL_CLASS {
+	FALSE
+}

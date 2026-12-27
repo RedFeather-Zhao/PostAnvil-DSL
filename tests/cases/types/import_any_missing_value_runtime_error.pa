@@ -1,0 +1,4 @@
+# @description IMPORT ANY 只放宽实际类型，不能跳过必需的宿主值。
+# @expect runtime_error "not provided by host"
+IMPORT ANY missing_value
+EXPORT missing_value AS echoed

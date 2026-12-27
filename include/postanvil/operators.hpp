@@ -19,6 +19,7 @@
 
 #include "type.hpp"
 #include "scene.hpp"
+#include "runtime_check.hpp"
 
 
 namespace postanvil {
@@ -31,7 +32,6 @@ namespace postanvil {
  */
 using CompiledFunc = std::function<Val(
 	const std::vector<Val>&		args,					//< 参数值列表
-	const Instance&				self,					//< 当前实例上下文
 	EvaluationContext&			ctx						//< 评估上下文
 )>;
 
@@ -44,6 +44,7 @@ struct FunctionInfo {
 	Type						ret_type;				//< 返回类型
 	std::vector<Type>			param_types;			//< 参数类型列表
 	bool						is_builtin = false;		//< 是否为内置函数
+	bool						is_compiling = false;	//< 函数体是否仍在编译，用于拒绝递归调用
 };
 
 /**
@@ -52,8 +53,6 @@ struct FunctionInfo {
  *
  */
 struct EvaluationContext {
-	const static inline char* GLOBAL_TARGET = "GLOBAL";
-
 	/**
 	 * @brief 构造评估上下文
 	 *
@@ -61,31 +60,28 @@ struct EvaluationContext {
 	 */
 	explicit EvaluationContext(const Scene& s)
 		: scene(s), is_returned(false)
-	{
-		curr_inst = &scene.inst_dummy();
-	}
+	{}
 
 	/**
-	 * @brief 当前实例上下文守卫，离开作用域时恢复原实例句柄和实例指针
+	 * @brief 当前实例上下文守卫，离开作用域时恢复原实例句柄
 	 *
 	 */
 	class CurrentInstanceScope {
 	public:
 		CurrentInstanceScope(EvaluationContext& context, InstanceHandle handle)
 			: m_context(&context),
-			  m_previous_handle(context.curr_handle),
-			  m_previous_instance(context.curr_inst)
+			  m_previous_handle(context.curr_handle)
 		{
+			handle = context.bind_handle(std::move(handle));
+			(void)context.scene.inst_at(handle.id);
 			context.curr_handle = std::move(handle);
-			context.curr_inst = &context.scene.inst(context.curr_handle.id);
 		}
 
 		CurrentInstanceScope(const CurrentInstanceScope&) = delete;
 		CurrentInstanceScope& operator=(const CurrentInstanceScope&) = delete;
 		CurrentInstanceScope(CurrentInstanceScope&& other) noexcept
 			: m_context(std::exchange(other.m_context, nullptr)),
-			  m_previous_handle(std::move(other.m_previous_handle)),
-			  m_previous_instance(other.m_previous_instance)
+			  m_previous_handle(std::move(other.m_previous_handle))
 		{}
 
 		~CurrentInstanceScope() {
@@ -93,19 +89,29 @@ struct EvaluationContext {
 				return;
 			}
 			m_context->curr_handle = std::move(m_previous_handle);
-			m_context->curr_inst = m_previous_instance;
 		}
 
 
 	private:
 		EvaluationContext*	m_context;
 		InstanceHandle		m_previous_handle;
-		const Instance*		m_previous_instance;
 	};
 
 	[[nodiscard]]
 	CurrentInstanceScope enter_instance(InstanceHandle handle) {
 		return CurrentInstanceScope(*this, std::move(handle));
+	}
+
+	/**
+	 * @brief 为内部构造的未绑定句柄补充当前 Scene 归属，并校验已绑定句柄
+	 */
+	[[nodiscard]]
+	InstanceHandle bind_handle(InstanceHandle handle) const {
+		if (!handle.scene_identity) {
+			handle.scene_identity = scene.m_identity;
+		}
+		scene.require_handle_owner(handle);
+		return handle;
 	}
 
 	Scene to_result() const {
@@ -135,34 +141,41 @@ struct EvaluationContext {
 		}
 
 		// 未找到则查找全局变量
-		auto it = scene.variables.find(name);
-		if (it == scene.variables.end()) {
-			throw PARuntimeError("Undefined variable '" + name + "'");
-		}
-		return it->second;
+		return scene.io_value(name);
 	}
 
 	/**
-	 * @brief 设置当前作用域局部/全局变量
-	 * 
+	 * @brief 在当前最内层作用域声明局部变量
+	 * @details 无局部作用域时写入全局变量。该函数只用于变量声明、函数参数
+	 *          和循环变量绑定，不用于普通赋值。
+	 *
 	 * @param name	- 变量名
-	 * @param val	- 变量值
+	 * @param val	- 变量初值
+	 */
+	void define_var(const std::string& name, Val val) {
+		if (local_stack.empty()) {
+			scene.io_set(name, std::move(val));
+			return;
+		}
+		local_stack.back()[name] = std::move(val);
+	}
+
+	/**
+	 * @brief 给已声明的变量赋值
+	 * @details 从最内层向外查找局部变量，找到则更新最近的绑定；若没有
+	 *          同名局部变量，则更新全局变量，不会隐式创建新的局部变量。
+	 *
+	 * @param name	- 变量名
+	 * @param val	- 变量新值
 	 */
 	void set_var(const std::string& name, const Val& val) {
-		// 从内向外查找，若找到则更新；否则在最近的作用域中创建
 		for (auto it = local_stack.rbegin(); it != local_stack.rend(); ++it) {
 			if (auto found = it->find(name); found != it->end()) {
 				found->second = val;
 				return;
 			}
 		}
-		// 局部作用域存在时，在当前最内层创建
-		if (!local_stack.empty()) {
-			local_stack.back()[name] = val;
-			return;
-		}
-		// 无局部作用域（顶层），视为全局变量
-		scene.variables[name] = val;
+		scene.io_set(name, val);
 	}
 
 	/**
@@ -182,9 +195,37 @@ public:
 	std::queue<Scene> frame_cache;					// 临近帧缓存
 
 	InstanceHandle curr_handle;						// 当前实例及其类名上下文
-	const Instance* curr_inst	= nullptr;			// curr_handle 对应的实例
 	bool is_returned			= true;				// 当前函数返回
 	Val return_value;								// 函数返回缓存
+};
+
+/**
+ * @brief 类别选择器：单个/临时多类别，或内置类别组
+ */
+struct ClassSelector {
+	enum class Kind {
+		CLASSES,
+		ALL_CLASSES,
+	};
+
+	Kind kind = Kind::CLASSES;
+	std::vector<StrFunc> class_exprs;
+
+	[[nodiscard]]
+	std::vector<std::string> resolve_classes(EvaluationContext& ctx) const {
+		if (kind == Kind::ALL_CLASSES) {
+			return ctx.scene.cls_names();
+		}
+		std::vector<std::string> names;
+		names.reserve(class_exprs.size());
+		for (const auto& expression : class_exprs) {
+			auto name = expression(ctx);
+			if (std::ranges::find(names, name) == names.end()) {
+				names.emplace_back(std::move(name));
+			}
+		}
+		return names;
+	}
 };
 
 // ========================= Operator ============================
@@ -227,7 +268,6 @@ static const char* operation_kind_to_string(OperatorKind kind) {
  */
 struct SceneOperator {
 	OperatorKind kind = OperatorKind::OP_BASE;
-	StrFunc target_cls_expr;
 
 public:
 	explicit SceneOperator(OperatorKind kind_ = OperatorKind::OP_BASE) : kind(kind_)
@@ -249,38 +289,32 @@ public:
  * @brief 过滤算子，按条件保留或丢弃实例
  */
 struct FilterOperator : SceneOperator {
+	ClassSelector target;
 	std::vector<BoolFunc> conditions; // 过滤条件列表，全部满足才保留
 
 	FilterOperator() : SceneOperator(OperatorKind::OP_FILTER) {}
 
 	void apply(EvaluationContext& ctx) const override
 	{
-		auto is_valid = [&](InstanceId id, const std::string& cls_name) {
+		auto is_valid = [&](InstId id, const std::string& cls_name) {
 			auto scope = ctx.enter_instance(InstanceHandle{ id, cls_name });
-			const auto& inst = ctx.scene.inst(id);
 			return std::ranges::all_of(conditions, [&](const auto& cond) {
-				return cond(inst, ctx);
+				return cond(ctx);
 			});
 		};
 
-		auto filter_instances = [&](const std::string& cls_name, Scene::InstanceIds& ids) {
-			std::erase_if(ids, [&](InstanceId id) {
+		auto filter_instances = [&](const std::string& cls_name) {
+			auto ids = ctx.scene.cls_insts(cls_name);
+			std::erase_if(ids, [&](InstId id) {
 				return !is_valid(id, cls_name);
 			});
+			ctx.scene.cls_set_insts(cls_name, std::move(ids));
 		};
 
-		auto target_cls_name = target_cls_expr(ctx.scene.inst_dummy(), ctx);
-
-		if (target_cls_name == EvaluationContext::GLOBAL_TARGET) {
-			for (auto& [cls_name, ids] : ctx.scene.m_class_index) {
-				filter_instances(cls_name, ids);
+		for (const auto& cls_name : target.resolve_classes(ctx)) {
+			if (ctx.scene.cls_exists(cls_name)) {
+				filter_instances(cls_name);
 			}
-			return;
-		}
-
-		auto it = ctx.scene.m_class_index.find(target_cls_name);
-		if (it != ctx.scene.m_class_index.end()) {
-			filter_instances(target_cls_name, it->second);
 		}
 	}
 };
@@ -291,6 +325,7 @@ struct FilterOperator : SceneOperator {
  * @brief 属性算子，为实例添加计算字段
  */
 struct AttributeOperator : SceneOperator {
+	ClassSelector target;
 	/**
 	 * @brief 属性定义
 	 */
@@ -307,50 +342,29 @@ struct AttributeOperator : SceneOperator {
 
 	void apply(EvaluationContext& ctx) const override
 	{
-		auto target_cls_name = target_cls_expr(ctx.scene.inst_dummy(), ctx);
-
-		auto compute_attrs = [&](const std::string& cls_name, const Scene::InstanceIds& ids) {
+		auto compute_attrs = [&](const std::string& cls_name, const Scene::InstIdList& ids) {
 			// 逐语句计算
 			for (const auto& def : attr_defs) {
 				if (def.is_class_attr) {
 					// 类属性赋值
-					Val val = def.expression(ctx.scene.inst_dummy(), ctx);
-					ctx.scene.class_props[def.cls_name][def.name] = val;
+					Val val = def.expression(ctx);
+					ctx.scene.cls_set_prop(def.cls_name, def.name, std::move(val));
 				}
 				else {
 					// 实例属性
 					for (const auto id : ids) {
 						auto scope = ctx.enter_instance(InstanceHandle{ id, cls_name });
-						const auto& inst = ctx.scene.inst(id);
-						Val val = def.expression(inst, ctx);
-						ctx.scene.set_inst_prop(ctx.curr_handle, def.name, std::move(val));
+						Val val = def.expression(ctx);
+						ctx.scene.inst_set_prop(ctx.curr_handle, def.name, std::move(val));
 					}
 				}
 			}
 		};
 
-		if (target_cls_name == EvaluationContext::GLOBAL_TARGET) {
-			for (const auto& def : attr_defs) {
-				if (def.is_class_attr) {
-					Val val = def.expression(ctx.scene.inst_dummy(), ctx);
-					ctx.scene.class_props[def.cls_name][def.name] = std::move(val);
-					continue;
-				}
-
-				// GLOBAL 直接遍历实例，同一实例只计算一次
-				for (InstanceId id = 1; id <= ctx.scene.inst_count(); ++id) {
-					auto scope = ctx.enter_instance(
-						InstanceHandle{ id, std::nullopt });
-					const auto& inst = ctx.scene.inst(id);
-					Val val = def.expression(inst, ctx);
-					ctx.scene.set_inst_prop(ctx.curr_handle, def.name, std::move(val));
-				}
-			}
-			return;
+		for (const auto& cls_name : target.resolve_classes(ctx)) {
+			ctx.scene.cls_create(cls_name);
+			compute_attrs(cls_name, ctx.scene.cls_insts(cls_name));
 		}
-
-		ctx.scene.ensure_class(target_cls_name);
-		compute_attrs(target_cls_name, ctx.scene.get_inst_ids(target_cls_name));
 	}
 };
 
@@ -361,34 +375,33 @@ struct AttributeOperator : SceneOperator {
  */
 struct GroupOperator : SceneOperator {
 	StrFunc new_cls_expr;
-	StrFunc source_cls_expr;
+	ClassSelector source;
 	std::vector<BoolFunc> conditions;
 
 	GroupOperator() : SceneOperator(OperatorKind::OP_GROUP) {}
 
 	void apply(EvaluationContext& ctx) const override {
-		auto source_cls_name = source_cls_expr(ctx.scene.inst_dummy(), ctx);
-		auto new_cls_name = new_cls_expr(ctx.scene.inst_dummy(), ctx);
+		auto new_cls_name = new_cls_expr(ctx);
 
-		const auto& class_index = ctx.scene.class_index();
-		auto it = class_index.find(source_cls_name);
-		if (it == class_index.end()) {
-			ctx.scene.replace_class(new_cls_name, {});
-			return;
-		}
-
-		Scene::InstanceIds selected;
-		for (const auto id : it->second) {
-			auto scope = ctx.enter_instance(InstanceHandle{ id, source_cls_name });
-			const auto& inst = ctx.scene.inst(id);
+		Scene::InstIdList selected;
+		std::unordered_set<InstId> selected_ids;
+		auto select = [&](InstId id, std::optional<std::string> cls_name) {
+			auto scope = ctx.enter_instance(InstanceHandle{ id, std::move(cls_name) });
 			bool all_pass = std::ranges::all_of(conditions, [&](const auto& cond) {
-				return cond(inst, ctx);
+				return cond(ctx);
 			});
-			if (all_pass) {
+			if (all_pass && selected_ids.emplace(id).second) {
 				selected.emplace_back(id);
 			}
+		};
+
+		for (const auto& cls_name : source.resolve_classes(ctx)) {
+			if (!ctx.scene.cls_exists(cls_name)) { continue; }
+			for (const auto id : ctx.scene.cls_insts(cls_name)) {
+				select(id, cls_name);
+			}
 		}
-		ctx.scene.replace_class(new_cls_name, std::move(selected));
+		ctx.scene.cls_set_insts(new_cls_name, std::move(selected));
 	}
 };
 
@@ -399,34 +412,34 @@ struct GroupOperator : SceneOperator {
  */
 struct AppendOperator : SceneOperator {
 	StrFunc dest_cls_expr;
-	StrFunc source_cls_expr;
+	ClassSelector source;
 	std::vector<BoolFunc> conditions;
 
 	AppendOperator() : SceneOperator(OperatorKind::OP_APPEND) {}
 
 	void apply(EvaluationContext& ctx) const override {
-		auto dest_cls_name = dest_cls_expr(ctx.scene.inst_dummy(), ctx);
-		auto source_cls_name = source_cls_expr(ctx.scene.inst_dummy(), ctx);
+		auto dest_cls_name = dest_cls_expr(ctx);
 
-		const auto& class_index = ctx.scene.class_index();
-		auto it = class_index.find(source_cls_name);
-		if (it == class_index.end()) {
-			return;
-		}
-
-		Scene::InstanceIds selected;
-		for (const auto id : it->second) {
-			auto scope = ctx.enter_instance(InstanceHandle{ id, source_cls_name });
-			const auto& inst = ctx.scene.inst(id);
+		Scene::InstIdList selected;
+		std::unordered_set<InstId> selected_ids;
+		auto select = [&](InstId id, std::optional<std::string> cls_name) {
+			auto scope = ctx.enter_instance(InstanceHandle{ id, std::move(cls_name) });
 			bool all_pass = std::ranges::all_of(conditions, [&](const auto& cond) {
-				return cond(inst, ctx);
+				return cond(ctx);
 			});
-			if (all_pass) {
+			if (all_pass && selected_ids.emplace(id).second) {
 				selected.emplace_back(id);
+			}
+		};
+
+		for (const auto& cls_name : source.resolve_classes(ctx)) {
+			if (!ctx.scene.cls_exists(cls_name)) { continue; }
+			for (const auto id : ctx.scene.cls_insts(cls_name)) {
+				select(id, cls_name);
 			}
 		}
 		for (const auto id : selected) {
-			ctx.scene.append_to_class(dest_cls_name, id);
+			ctx.scene.cls_add_inst(dest_cls_name, id);
 		}
 	}
 };
@@ -439,6 +452,7 @@ struct AppendOperator : SceneOperator {
  *          所有键均相等时 stable_sort 保留实例原有顺序。
  */
 struct SortOperator : SceneOperator {
+	ClassSelector target;
 	/**
 	 * @brief 排序键及排序方向
 	 */
@@ -452,10 +466,9 @@ struct SortOperator : SceneOperator {
 	SortOperator() : SceneOperator(OperatorKind::OP_SORT) {}
 
 	void apply(EvaluationContext& ctx) const override {
-		const auto target_cls_name = target_cls_expr(ctx.scene.inst_dummy(), ctx);
-
-		auto sort_instances = [&](const std::string& cls_name, Scene::InstanceIds& ids) {
-			if (ids.size() < 2 || keys.empty()) {
+		auto sort_instances = [&](const std::string& cls_name) {
+			auto ids = ctx.scene.cls_insts(cls_name);
+			if (ids.empty() || keys.empty()) {
 				return;
 			}
 
@@ -466,9 +479,22 @@ struct SortOperator : SceneOperator {
 				auto& values = cached_keys[i];
 				values.reserve(keys.size());
 				for (const auto& key : keys) {
-					values.emplace_back(key.expression(ctx.scene.inst(ids[i]), ctx));
+					const auto& value = values.emplace_back(key.expression(ctx));
+					if (value.type() == Type::T_INST) {
+						throw PARuntimeError("SORT does not support INST keys; sort by an instance property instead");
+					}
+					if (value.type() == Type::T_NUM && std::isnan(value.as_num())) {
+						throw PARuntimeError("SORT key cannot be NaN");
+					}
+					const auto expected = cached_keys.front()[values.size() - 1].type();
+					if (value.type() != expected) {
+						throw PARuntimeError(std::format("SORT key type mismatch: {} vs {}",
+							type_name(expected), type_name(value.type())));
+					}
 				}
 			}
+
+			if (ids.size() == 1) return;
 
 			// 仅排序下标，完成后一次性重排 ID，不移动 Instance。
 			std::vector<std::size_t> order(ids.size());
@@ -485,25 +511,19 @@ struct SortOperator : SceneOperator {
 				return false;
 			});
 
-			Scene::InstanceIds sorted;
+			Scene::InstIdList sorted;
 			sorted.reserve(ids.size());
 			for (const auto index : order) {
 				sorted.emplace_back(ids[index]);
 			}
-			ids = std::move(sorted);
+			ctx.scene.cls_set_insts(cls_name, std::move(sorted));
 		};
 
-		if (target_cls_name == EvaluationContext::GLOBAL_TARGET) {
-			for (auto& [cls_name, ids] : ctx.scene.m_class_index) {
-				sort_instances(cls_name, ids);
+		for (const auto& cls_name : target.resolve_classes(ctx)) {
+			// 不存在类别按空集合处理，排序为空操作。
+			if (ctx.scene.cls_exists(cls_name)) {
+				sort_instances(cls_name);
 			}
-			return;
-		}
-
-		// 不存在类别按空集合处理，排序为空操作。
-		if (auto it = ctx.scene.m_class_index.find(target_cls_name);
-			it != ctx.scene.m_class_index.end()) {
-			sort_instances(target_cls_name, it->second);
 		}
 	}
 
@@ -514,19 +534,11 @@ private:
 	 * @note 数值排序不使用 Val 比较中的 epsilon，确保比较器满足严格弱序要求。
 	 */
 	static int compare_key_values(const Val& lhs, const Val& rhs) {
-		if (!type_strict_equal(lhs.type(), rhs.type())) {
-			throw PARuntimeError(std::format(
-				"SORT key type mismatch: {} vs {}", type_name(lhs.type()), type_name(rhs.type())));
-		}
-
 		switch (lhs.type()) {
 		using enum postanvil::Type;
 		case T_NUM: {
 			const double a = lhs.as_num();
 			const double b = rhs.as_num();
-			if (std::isnan(a) || std::isnan(b)) {
-				throw PARuntimeError("SORT key cannot be NaN");
-			}
 			return a < b ? -1 : (a > b ? 1 : 0);
 		}
 		case T_STR: {
@@ -539,8 +551,6 @@ private:
 			const bool b = rhs.as_bool();
 			return a == b ? 0 : (a ? 1 : -1);
 		}
-		case T_INST:
-			throw PARuntimeError("SORT does not support INST keys; sort by an instance property instead");
 		default:
 			throw PARuntimeError(std::format("SORT key has unsupported type {}", type_name(lhs.type())));
 		}
@@ -579,8 +589,12 @@ struct VarDefOperator : SceneOperator {
 	VarDefOperator() : SceneOperator(OperatorKind::OP_VARDEF) {}
 
 	void apply(EvaluationContext& ctx) const override {
-		Val val = initializer(ctx.scene.inst_dummy(), ctx);
-		ctx.scene.variables[var_name] = val;
+		Val val = initializer(ctx);
+		detail::require_runtime_type(
+			val,
+			var_type,
+			std::format("Global variable '{}'", var_name));
+		ctx.scene.io_set(var_name, std::move(val));
 	}
 };
 
@@ -597,13 +611,14 @@ struct ImportOperator : SceneOperator {
 	ImportOperator() : SceneOperator(OperatorKind::OP_IMPORT) {}
 
 	void apply(EvaluationContext& ctx) const override {
-		if (!ctx.scene.variables.contains(local_name)) {
+		if (!ctx.scene.io_contains(local_name)) {
 			throw PARuntimeError("Imported variable '" + local_name + "' not provided by host");
 		}
-		Val const& val = ctx.scene.variables[local_name];
-		if (!type_strict_equal(val.type(), var_type)) {
-			throw PARuntimeError("Imported variable '" + local_name + "' type mismatch");
-		}
+		const auto& val = ctx.scene.io_value(local_name);
+		detail::require_runtime_type(
+			val,
+			var_type,
+			std::format("Imported variable '{}'", local_name));
 	}
 };
 
@@ -619,8 +634,8 @@ struct ExportOperator : SceneOperator {
 	ExportOperator() : SceneOperator(OperatorKind::OP_EXPORT) {}
 
 	void apply(EvaluationContext& ctx) const override {
-		Val result = expression(ctx.scene.inst_dummy(), ctx);
-		ctx.scene.variables["__export__" + host_name] = result;
+		Val result = expression(ctx);
+		ctx.scene.io_set("__export__" + host_name, std::move(result));
 	}
 };
 

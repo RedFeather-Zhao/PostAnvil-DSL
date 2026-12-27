@@ -1,0 +1,24 @@
+# @description 不存在类别在 count、FOR、GROUP、APPEND 和 ATTR 管道中按空集合处理。
+# @instance PERSON 0 0 10 10 0.90
+# @expect count PERSON 1
+# @expect count EMPTY_GROUP 0
+# @expect class_exists EMPTY_GROUP true
+# @expect inst_num PERSON 1 EMPTY_TOTAL 0
+RULE FUNC count_missing(cls: STR) -> NUM {
+	NUM total = 0
+	FOR item IN cls {
+		total = total + 1
+	}
+	RETURN total
+}
+NUM missing_count = "missing".count
+NUM iterated_count = count_missing("missing")
+RULE GROUP "empty_group" FROM "missing" {
+	TRUE
+}
+RULE APPEND "empty_group" FROM "also_missing" {
+	TRUE
+}
+RULE ATTR "person" {
+	self.empty_total = missing_count + iterated_count + "empty_group".count
+}

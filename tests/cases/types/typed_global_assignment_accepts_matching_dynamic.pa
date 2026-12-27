@@ -1,0 +1,9 @@
+# @description 具体类型全局变量的后续赋值接收实际类型匹配的动态属性值。
+# @instance P 0 0 10 10 0.80
+# @expect export_num declared 0.8
+# @expect export_num assigned 100
+INST item = _INST_INDEX("P", 1)
+NUM declared = item.("conf")
+NUM assigned = 0
+assigned = item.("area")
+EXPORT declared AS declared, assigned AS assigned

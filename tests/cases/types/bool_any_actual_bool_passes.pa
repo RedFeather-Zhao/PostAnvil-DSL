@@ -1,0 +1,11 @@
+# @description 实际为 BOOL 的 ANY 值仍可进入 FILTER、AND、OR 与 NOT 的布尔上下文。
+# @instance P 0 0 10 10 0.80
+# @expect count P 1
+# @expect export_bool logical_ok true
+RULE FUNC wrap(value: ANY) -> ANY {
+	RETURN value
+}
+RULE FILTER "P" {
+	wrap(self.conf > 0.5)
+}
+EXPORT (wrap(TRUE) AND NOT wrap(FALSE)) AS logical_ok

@@ -1,0 +1,6 @@
+RULE FILTER "P" {
+	self.conf
+}
+# @description 已知为 NUM 的实例内置属性不能直接作为 BOOL 条件。
+# @expect compile_error semantic
+# @expect compile_what_contains "Bool-expr must be BOOL or ANY(runtime bool), got NUM"

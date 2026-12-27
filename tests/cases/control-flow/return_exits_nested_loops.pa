@@ -1,0 +1,16 @@
+# @description 深层嵌套循环中的 RETURN 立即结束整个函数，不能仅跳出最内层循环。
+# @instance A 0 0 10 10 0.20
+# @instance B 0 0 10 10 0.90
+# @instance A 0 0 10 10 0.50
+# @expect export_num position 1
+RULE FUNC first_large() -> NUM {
+	FOR cls IN @ALL_CLASS {
+		FOR obj IN cls {
+			IF obj.conf > 0.8 {
+				RETURN obj.index
+			}
+		}
+	}
+	RETURN 0
+}
+EXPORT first_large() AS position

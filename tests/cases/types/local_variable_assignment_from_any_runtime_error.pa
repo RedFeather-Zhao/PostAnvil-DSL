@@ -1,0 +1,8 @@
+# @description 具体类型的局部变量接收 ANY 赋值时必须检查实际类型。
+# @expect runtime_error "Variable 'N' type mismatch: expected NUM, got STR"
+RULE FUNC bad(value: ANY) -> NUM {
+	NUM n = 1
+	n = value
+	RETURN n
+}
+EXPORT bad("oops") AS value

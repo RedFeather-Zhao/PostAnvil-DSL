@@ -1,0 +1,7 @@
+RULE FUNC f() -> NUM {
+	value = 1
+	RETURN value
+}
+# @expect compile_error semantic
+# @expect compile_what_contains "Assignment to undeclared variable 'VALUE'"
+# @description 函数内局部赋值前必须先声明该变量。

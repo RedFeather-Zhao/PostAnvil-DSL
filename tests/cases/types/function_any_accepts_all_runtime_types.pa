@@ -1,0 +1,14 @@
+# @description ANY 参数与 ANY 返回值组成动态通道，接受所有可表示的运行时类型。
+# @instance A 0 0 10 10 0.80
+# @expect export_num number_copy 42
+# @expect export_str string_copy "text"
+# @expect export_bool bool_copy true
+# @expect export_inst instance_copy 1
+RULE FUNC echo(value: ANY) -> ANY {
+	RETURN value
+}
+INST item = _INST_ID(1)
+EXPORT echo(42) AS number_copy
+EXPORT echo("text") AS string_copy
+EXPORT echo(TRUE) AS bool_copy
+EXPORT echo(item) AS instance_copy

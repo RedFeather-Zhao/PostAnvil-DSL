@@ -1,0 +1,16 @@
+# @description 同时检查左、上、右、下边界；未命中的类别保持原成员关系。
+# @instance A 100 110 10 10 0.50
+# @instance C 50 65 10 10 0.50
+# @instance C 100 60 10 10 0.50
+# @instance C 100 40 10 10 0.50
+# @instance C 75 0 10 10 0.50
+# @expect count C 1
+# @expect ids C 2
+# @expect count A 1
+# @expect ids A 1
+RULE FILTER "c" {
+	self.x1 >= 50
+	self.x2 <= 100
+	self.y1 >= 40
+	self.y2 <= 75
+}

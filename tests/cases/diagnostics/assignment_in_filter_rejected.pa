@@ -1,0 +1,5 @@
+RULE FILTER "A" {
+	self.conf = 0.5
+}
+# @expect compile_error syntax
+# @description FILTER 只接受布尔表达式，不允许赋值语句。

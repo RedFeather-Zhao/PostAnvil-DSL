@@ -1,0 +1,12 @@
+# @description SORT 接受运行期动态属性返回的 ANY 数值键，并保持同分项的原顺序。
+# @instance PERSON 0 0 10 10 0.20
+# @instance PERSON 0 0 10 10 0.90
+# @instance PERSON 0 0 10 10 0.50
+# @expect ids PERSON 2 3 1
+STR key_name = "score"
+RULE ATTR "person" {
+	self.score = self.conf * 10
+}
+RULE SORT "person" {
+	self.(key_name) DESC
+}

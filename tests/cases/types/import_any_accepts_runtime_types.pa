@@ -1,0 +1,15 @@
+# @description IMPORT ANY 接受宿主提供的 NUM、STR、BOOL、INST 实际值并保持原类型。
+# @instance A 0 0 10 10 0.80
+# @import NUM NUMBER_VALUE 3.50
+# @import STR STRING_VALUE "text"
+# @import BOOL BOOL_VALUE true
+# @import INST INSTANCE_VALUE #1
+# @expect export_num number_copy 3.5
+# @expect export_str string_copy "text"
+# @expect export_bool bool_copy true
+# @expect export_inst instance_copy 1
+IMPORT ANY number_value, ANY string_value, ANY bool_value, ANY instance_value
+EXPORT number_value AS number_copy
+EXPORT string_value AS string_copy
+EXPORT bool_value AS bool_copy
+EXPORT instance_value AS instance_copy

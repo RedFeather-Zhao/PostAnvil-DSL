@@ -1,0 +1,7 @@
+# @description 已声明为具体类型的全局变量接收 ANY 赋值时，同样检查实际类型。
+# @instance P 0 0 10 10 0.80
+# @expect runtime_error "Global variable 'SCORE' type mismatch: expected NUM, got STR"
+INST item = _INST_INDEX("P", 1)
+NUM score = 1
+score = item.("cls")
+EXPORT score AS value

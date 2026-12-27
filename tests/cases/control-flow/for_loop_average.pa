@@ -1,0 +1,15 @@
+# @description 函数中 FOR 遍历类别、累计局部变量并计算类别属性。
+# @instance CAR 0 0 10 10 0.90
+# @instance CAR 0 0 10 10 0.70
+# @instance CAR 0 0 10 10 0.50
+# @expect class_num CAR AVG_CONF 0.7
+RULE FUNC avg_conf(cls: STR) -> NUM {
+	NUM total = 0
+	FOR obj IN cls {
+		total = total + obj.conf
+	}
+	RETURN total / cls.count
+}
+RULE ATTR "car" {
+	"car".avg_conf = avg_conf("car")
+}

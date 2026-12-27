@@ -1,0 +1,8 @@
+RULE FUNC f() -> NUM {
+	FOR obj IN "a", "b" {
+		RETURN 1
+	}
+	RETURN 0
+}
+# @expect compile_error syntax
+# @description FOR 当前不接受逗号临时组；多类别遍历应使用 @ALL_CLASS 或分开循环。

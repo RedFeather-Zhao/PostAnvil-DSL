@@ -1,0 +1,5 @@
+# @description _INST_ID 返回无类别上下文的句柄，读取 cls 时必须报运行时错误。
+# @instance PERSON 0 0 10 10 0.80
+# @expect runtime_error "Instance handle has no class context"
+INST by_id = _INST_ID(1)
+EXPORT by_id.cls AS value

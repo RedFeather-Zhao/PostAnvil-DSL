@@ -1,0 +1,4 @@
+# @description 类别成员数由运行时维护。
+# @expect compile_error semantic
+# @expect compile_what_contains "COUNT is read-only"
+RULE ATTR "x" { "x".CoUnT = 9 }

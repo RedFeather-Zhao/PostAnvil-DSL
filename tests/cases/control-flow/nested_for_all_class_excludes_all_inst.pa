@@ -1,0 +1,17 @@
+# @description 嵌套 FOR 覆盖 @ALL_CLASS；@ALL_CLASS 排除 ALL_INST，避免重复统计。
+# @instance A 0 0 10 10 0.50
+# @instance A 0 0 20 20 0.50
+# @instance B 0 0 30 30 0.50
+# @expect class_num GLOBAL TOTAL_AREA 1400
+RULE FUNC sum_areas() -> NUM {
+	NUM total = 0
+	FOR cls IN @ALL_CLASS {
+		FOR obj IN cls {
+			total = total + obj.area
+		}
+	}
+	RETURN total
+}
+RULE ATTR ALL_INST {
+	"global".total_area = sum_areas()
+}

@@ -1,0 +1,8 @@
+# @description 对不存在的类别排序是空操作，不应隐式创建该类别。
+# @instance PERSON 0 0 10 10 0.50
+# @expect count PERSON 1
+# @expect class_exists MISSING false
+# @expect count MISSING 0
+RULE SORT "missing" {
+	self.area DESC
+}

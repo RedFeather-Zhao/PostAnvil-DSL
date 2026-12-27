@@ -1,0 +1,4 @@
+# @description 参数重名检查不区分大小写。
+# @expect compile_error semantic
+# @expect compile_what_contains "already declared"
+RULE FUNC f(a: NUM, A: NUM) -> NUM { RETURN a }

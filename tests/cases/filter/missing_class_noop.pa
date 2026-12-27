@@ -1,0 +1,8 @@
+# @description 过滤不存在的类别是空操作，不应为它创建类别。
+# @instance A 0 0 10 10 0.90
+# @expect count A 1
+# @expect class_exists MISSING false
+# @expect count MISSING 0
+RULE FILTER "missing" {
+	FALSE
+}

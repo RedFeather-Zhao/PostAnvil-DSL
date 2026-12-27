@@ -11,8 +11,10 @@
 
 #include <functional>
 #include <compare>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 #include <optional>
 #include <stdexcept>
 #include <string>
@@ -23,18 +25,21 @@
 namespace postanvil {
 
 class Instance;
-struct Scene;
+class Scene;
+struct SceneIdentity;
 
-using InstanceId = std::size_t;
+using InstId = std::size_t;
 
 /**
  * @brief Scene 内实例的轻量句柄
- * @details id 用于定位实例；cls_name 表示本次访问的类别上下文。
- *          按 ID 查询的句柄没有 cls_name。
+ * @details scene_identity 标识句柄所属的 Scene 谱系；深拷贝和求值副本共享同一标识。
+ *          id 用于定位实例；cls_name 表示本次访问的类别上下文。按 ID 查询的句柄没有 cls_name。
+ *          没有 scene_identity 的句柄是由宿主手工构造的未绑定句柄。
  */
 struct InstanceHandle {
-	InstanceId id = 0;
+	InstId id = 0;
 	std::optional<std::string> cls_name;
+	std::shared_ptr<const SceneIdentity> scene_identity;
 
 	[[nodiscard]]
 	explicit operator bool() const noexcept {
@@ -42,7 +47,7 @@ struct InstanceHandle {
 	}
 
 	bool operator==(const InstanceHandle& other) const noexcept {
-		return id == other.id;
+		return id == other.id && scene_identity == other.scene_identity;
 	}
 };
 
@@ -191,6 +196,12 @@ struct Val {
 			constexpr double eps = 1e-6;
 			double a = as_num();
 			double b = other.as_num();
+			if (std::isnan(a) || std::isnan(b)) {
+				throw PARuntimeError("Cannot compare NaN");
+			}
+			if (a == b) {
+				return std::partial_ordering::equivalent;
+			}
 			double diff = a - b;
 			if (std::abs(diff) < eps) {
 				return std::partial_ordering::equivalent;
@@ -350,11 +361,10 @@ struct EvaluationContext;	// 评估环境前向声明
 /**
  * @brief 带类型的表达式闭包函数类型
  *
- * @param instance 当前求值的实例
- * @param scene 当前场景上下文
+ * @param ctx 当前评估上下文
  * @return 表达式求值结果
  */
-using ValFunc = std::function<Val(const Instance&, EvaluationContext&)>;
+using ValFunc = std::function<Val(EvaluationContext&)>;
 
 /**
  * @brief 类型化表达式，包含求值函数及其返回类型
@@ -364,9 +374,9 @@ struct TypedExpr {
 	Type type;
 };
 
-using NumFunc		= std::function<double		(const Instance&, EvaluationContext& scene)>;
-using BoolFunc		= std::function<bool		(const Instance&, EvaluationContext& scene)>;
-using StrFunc		= std::function<std::string	(const Instance&, EvaluationContext& scene)>;
+using NumFunc		= std::function<double		(EvaluationContext&)>;
+using BoolFunc		= std::function<bool		(EvaluationContext&)>;
+using StrFunc		= std::function<std::string	(EvaluationContext&)>;
 
 using StatementFunc	= std::function<void		(EvaluationContext&)>;
 

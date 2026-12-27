@@ -1,0 +1,27 @@
+# @description 不相交和零面积检测框的交集、IoU/IOF/IOS、包含和中心距离边界。
+# @instance BOX 0 0 10 10 0.90
+# @instance BOX 20 0 10 10 0.80
+# @instance BOX 100 100 0 0 0.70
+# @expect export_num intersection 0
+# @expect export_num iou 0
+# @expect export_num iof 0
+# @expect export_num ios 0
+# @expect export_bool overlaps false
+# @expect export_num distance 20
+# @expect export_num zero_iou 0
+# @expect export_num zero_iof 0
+# @expect export_num zero_ios 0
+# @expect export_bool zero_contained false
+INST a = _INST_ID(1)
+INST b = _INST_ID(2)
+INST c = _INST_ID(3)
+EXPORT _INTER_AREA(a, b) AS intersection
+EXPORT _IOU(a, b) AS iou
+EXPORT _IOF(a, b) AS iof
+EXPORT _IOS(a, b) AS ios
+EXPORT _OVERLAPS(a, b) AS overlaps
+EXPORT _DISTANCE(a, b) AS distance
+EXPORT _IOU(a, c) AS zero_iou
+EXPORT _IOF(a, c) AS zero_iof
+EXPORT _IOS(a, c) AS zero_ios
+EXPORT _CONTAINS(a, b) AS zero_contained

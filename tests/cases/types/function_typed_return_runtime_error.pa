@@ -1,0 +1,6 @@
+# @description 声明具体返回类型的函数不能经 ANY 返回实际不符的值。
+# @expect runtime_error "Return value of function 'BAD' type mismatch: expected NUM, got STR"
+RULE FUNC bad(value: ANY) -> NUM {
+	RETURN value
+}
+EXPORT bad("oops") AS value

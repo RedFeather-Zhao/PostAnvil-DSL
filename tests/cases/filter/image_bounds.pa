@@ -1,0 +1,11 @@
+# @description 使用自定义宽高图像，并验证 img 内置对象不会因类别过滤而改变。
+# @image 200 100
+# @instance H 10 10 20 20 0.50
+# @instance H 180 10 30 20 0.50
+# @instance H 10 80 20 30 0.50
+# @expect count H 1
+# @expect ids H 1
+RULE FILTER "h" {
+	self.x1 + self.w <= img.w
+	self.y1 + self.h <= img.h
+}

@@ -1,0 +1,10 @@
+# @description 布尔全局变量可与布尔字面量比较，并在多行 FILTER 条件中短路连接。
+# @instance A 0 0 10 10 0.90
+# @instance A 0 0 10 10 0.30
+# @expect count A 1
+# @expect ids A 1
+BOOL debug = FALSE
+RULE FILTER @ALL_CLASS {
+	debug == FALSE
+	self.conf > 0.5
+}

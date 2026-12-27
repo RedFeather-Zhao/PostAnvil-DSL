@@ -57,7 +57,8 @@ out/install/android-release/
     └── lib/
 ```
 
-每个 ABI 目录都包含 `lib/libpostanvil_static.a`、公开头文件和
+每个 ABI 目录都包含 `lib/libpostanvil_static.a`、公开头文件、
+`share/PostAnvil/android/postanvil-java.jar` 和
 `lib/cmake/PostAnvil`；启用 Android JNI 构建时还包含
 `lib/libpostanvil_jni.so`。
 
@@ -189,7 +190,7 @@ Java 示例位于 `bindings/android/java/org/postanvil/NativeBridge.java`。先�
 验证动态库加载和基本执行：
 
 ```java
-if (!"0.8.0".equals(NativeBridge.version())) {
+if (!"0.8.7".equals(NativeBridge.version())) {
     throw new AssertionError("Unexpected PostAnvil native version");
 }
 
@@ -205,6 +206,10 @@ try (NativeBridge.Program program = new NativeBridge.Program(
         });
     if (result.count("PERSON") != 1) {
         throw new AssertionError("Unexpected filtered instance count");
+    }
+    if (result.allInstanceCount() != 2
+        || result.count(NativeBridge.ALL_INST) != 2) {
+        throw new AssertionError("Unexpected ALL_INST membership");
     }
 }
 ```
@@ -238,6 +243,8 @@ double[] boxes = {
 try (NativeBridge.Program program = new NativeBridge.Program(source)) {
     NativeBridge.SceneResult result = program.evaluate(640, 480, classes, boxes);
     long kept = result.count("PERSON");
+    long allKept = result.count(NativeBridge.ALL_INST);
+    long[] allIds = result.allInstanceIds();
     for (int i = 0; i < result.size(); ++i) {
         String clsName = result.className(i);
         long instanceId = result.instanceId(i);
@@ -251,12 +258,19 @@ try (NativeBridge.Program program = new NativeBridge.Program(source)) {
 同一个 `instanceId`；这表示多个类别成员关系，不表示实例被复制。`classNames()`、
 `instanceIds()` 和 `boxes()` 返回防御性副本。
 
+内置类别不混入普通类别行。`allInstanceCount()`、`allInstanceId()`、
+`allInstanceBox()`、`allInstanceIds()` 和 `allInstanceBoxes()` 单独暴露 `ALL_INST`
+当前的类别视图；`count(NativeBridge.ALL_INST)` 也返回该数量。输入 `classes`
+不得使用保留名 `ALL_INST`，Java 和 JNI 两层都会拒绝冲突。
+
 只需类别数量时可使用 `evaluateCounts(..., outputClasses)`。应显式传入要查询的
 `outputClasses`，这样才能读取 `GROUP` 或 `APPEND` 新建类别的数量。不带
 `outputClasses` 的重载仅查询输入 `classes` 中出现过的类别。
 
-DSL 编译失败在 Java 层映射为 `IllegalArgumentException`；输入数组无效也使用
-`IllegalArgumentException`；DSL 执行错误映射为 `IllegalStateException`；其他原生异常映射为
+Java 层对 `source`、`classes`、`boxes`、`outputClasses` 和 `classes` 中的元素执行非空检查，
+传入 `null` 会抛出 `NullPointerException`。DSL 编译失败、检测框数组长度不匹配或输入类别名
+使用保留名称 `ALL_INST` 时会抛出 `IllegalArgumentException`。DSL 执行错误映射为
+`IllegalStateException`，其他原生异常映射为
 `RuntimeException`。当前 Android 轻量绑定专注检测框输入和类别成员输出，尚未暴露
 `IMPORT` / `EXPORT`、动态属性和类别属性；需要这些能力时应使用 C++ 或 Python API。
 

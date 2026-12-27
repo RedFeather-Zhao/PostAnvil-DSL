@@ -1,0 +1,3 @@
+EXPORT 1 < 2 < 3 AS value
+# @expect compile_error syntax
+# @description 比较表达式只允许一个比较运算符，链式比较必须用 AND/OR 组合。

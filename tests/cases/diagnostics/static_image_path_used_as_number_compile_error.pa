@@ -1,0 +1,4 @@
+EXPORT _ABS(img.path) AS value
+# @description 图像 PATH 在编译期推导为 STR，不能传给要求 NUM 的 _ABS。
+# @expect compile_error semantic
+# @expect compile_what_contains "Function '_ABS' argument 1 expects NUM, got STR"

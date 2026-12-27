@@ -1,0 +1,9 @@
+# @description 显式绑定的 img 优先于内置图像对象，作用域结束后恢复。
+# @instance X 0 0 17 10 0.5
+# @expect export_num total 34
+# @expect export_bool restored true
+RULE FUNC width(img: INST) -> NUM {
+ RETURN img.w + img.("w")
+}
+EXPORT width(_INST_ID(1)) AS total
+EXPORT img.w == img.("w") AS restored

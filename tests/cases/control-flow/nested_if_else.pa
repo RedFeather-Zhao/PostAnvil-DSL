@@ -1,0 +1,25 @@
+# @description 嵌套 IF/ELSE 的函数调用、实例属性写入和后续 FILTER 管道。
+# @instance person 0 0 10 10 0.90
+# @instance person 0 0 10 10 0.60
+# @instance person 0 0 10 10 0.30
+# @expect count PERSON 2
+# @expect ids PERSON 1 2
+# @expect inst_num PERSON 1 LEVEL 3
+# @expect inst_num PERSON 2 LEVEL 2
+rule func risk_level(conf: num) -> num {
+	if conf > 0.8 {
+		return 3
+	} else {
+		if conf > 0.5 {
+			return 2
+		} else {
+			return 1
+		}
+	}
+}
+rule attr "person" {
+	self.level = risk_level(self.conf)
+}
+rule filter "person" {
+	self.level >= 2
+}

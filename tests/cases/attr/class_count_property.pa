@@ -1,0 +1,11 @@
+# @description 类别的 count 是实时计数，可在后续过滤条件中读取其他类别数量。
+# @instance PERSON 0 0 40 30 0.50
+# @instance PERSON 0 0 20 20 0.50
+# @expect count PERSON 2
+# @expect count BIG 1
+RULE GROUP "big" FROM "person" {
+	self.w > 30
+}
+RULE FILTER "big" {
+	"person".count > 0
+}

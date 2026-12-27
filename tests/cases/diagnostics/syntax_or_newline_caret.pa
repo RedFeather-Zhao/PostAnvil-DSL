@@ -1,0 +1,17 @@
+RULE FILTER "person" {
+    self.conf >= 0.5
+    OR self.area > 10
+}
+# @expect compile_error syntax
+# @expect compile_line 3
+# @expect compile_column 5
+# @expect compile_source_line "    OR self.area > 10"
+# @expect compile_what_contains "3 |     OR self.area > 10"
+# @expect compile_what_contains "|     ^"
+# @expect compile_what_contains "cannot start a new statement"
+# @expect compile_what_contains "help:"
+# @expect compile_what_not_contains "expecting {"
+# @expect compile_raw_nonempty
+# @expect compile_has_source_line true
+# @expect compile_hint_contains "Move the operator"
+# @description 语法错误显示行列、源码行、插入符和可执行的修复提示。

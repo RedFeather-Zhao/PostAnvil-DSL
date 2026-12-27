@@ -1,0 +1,15 @@
+# @description 字符串拼接、全局函数定义、字符字面量在类别属性中的组合。
+# @instance PERSON 0 0 10 10 0.90
+# @instance PERSON 0 0 10 10 0.30
+# @expect count PERSON 1
+# @expect ids PERSON 1
+# @expect export_str generated_label "class_person"
+NUM threshold = 0.5
+RULE FUNC get_prefix() -> STR {
+	"class_"
+}
+STR label = get_prefix() + "person"
+RULE FILTER @ALL_CLASS {
+	self.conf > threshold
+}
+EXPORT label AS generated_label

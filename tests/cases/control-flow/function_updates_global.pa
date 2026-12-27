@@ -1,0 +1,12 @@
+# @description 函数内给已声明的全局变量赋值必须更新全局，而不是隐式创建同名局部。
+# @expect export_num first 6
+# @expect export_num second 7
+# @expect export_num final_counter 7
+NUM counter = 5
+RULE FUNC bump() -> NUM {
+	counter = counter + 1
+	RETURN counter
+}
+EXPORT bump() AS first
+EXPORT bump() AS second
+EXPORT counter AS final_counter

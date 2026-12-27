@@ -1,0 +1,5 @@
+RULE ATTR "A" {
+	self.(name) = 1
+}
+# @expect compile_error syntax
+# @description ATTR 左值只允许固定属性名，动态属性语法仅用于读取。

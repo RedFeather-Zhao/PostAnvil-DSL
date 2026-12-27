@@ -1,0 +1,21 @@
+# @description _HAS_INST_ID/_HAS_INST_INDEX 对非法值、缺失实例和越界一律安全返回 FALSE，不抛查询异常。
+# @instance PERSON 0 0 10 10 0.40
+# @instance PERSON 0 0 10 10 0.80
+# @expect export_bool has_id true
+# @expect export_bool has_zero_id false
+# @expect export_bool has_negative_id false
+# @expect export_bool has_missing_id false
+# @expect export_bool has_index true
+# @expect export_bool has_zero_index false
+# @expect export_bool has_decimal_index false
+# @expect export_bool has_missing_index false
+# @expect export_bool has_missing_class false
+EXPORT _HAS_INST_ID(1) AS has_id
+EXPORT _HAS_INST_ID(0) AS has_zero_id
+EXPORT _HAS_INST_ID(-1) AS has_negative_id
+EXPORT _HAS_INST_ID(99) AS has_missing_id
+EXPORT _HAS_INST_INDEX("person", 2) AS has_index
+EXPORT _HAS_INST_INDEX("person", 0) AS has_zero_index
+EXPORT _HAS_INST_INDEX("person", 1.5) AS has_decimal_index
+EXPORT _HAS_INST_INDEX("person", 3) AS has_missing_index
+EXPORT _HAS_INST_INDEX("missing", 1) AS has_missing_class

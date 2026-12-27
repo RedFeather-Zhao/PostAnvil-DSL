@@ -1,0 +1,6 @@
+# @description 静态类型为 ANY 的动态属性在实际类型匹配时可初始化具体类型全局变量。
+# @instance P 0 0 10 10 0.80
+# @expect export_num score 0.8
+INST item = _INST_INDEX("P", 1)
+NUM score = item.("conf")
+EXPORT score AS score

@@ -1,0 +1,15 @@
+# @description 宿主按 DSL 本地名注入值；IMPORT 按源码顺序进入编译后的执行管道。
+# @instance PERSON 0 0 10 10 0.80
+# @instance PERSON 0 0 10 10 0.40
+# @instance CAR 0 0 10 10 0.80
+# @import NUM EXTERNAL_THRESHOLD 0.60
+# @import STR TARGET_CLASS "PERSON"
+# @expect count PERSON 1
+# @expect ids PERSON 1
+# @expect count CAR 1
+# @expect count ALL_INST 3
+IMPORT NUM external_threshold
+IMPORT STR target_class
+RULE FILTER target_class {
+	self.conf > external_threshold
+}

@@ -1,0 +1,6 @@
+# @description @ 开头名称保留给内置和未来类别组，未知组在编译期拒绝。
+RULE FILTER @UNKNOWN {
+    TRUE
+}
+# @expect compile_error semantic "@UNKNOWN"
+# @expect compile_what_contains "@UNKNOWN"

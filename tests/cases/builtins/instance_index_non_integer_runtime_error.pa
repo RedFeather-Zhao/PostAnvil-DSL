@@ -1,0 +1,5 @@
+# @description _INST_INDEX 的位置参数必须是正整数值；小数位置在运行期被拒绝。
+# @instance PERSON 0 0 10 10 0.80
+# @expect runtime_error "Instance index must be a positive integer"
+INST item = _INST_INDEX("person", 1.5)
+EXPORT item.id AS value

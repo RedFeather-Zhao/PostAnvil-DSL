@@ -1,0 +1,5 @@
+# @description _NEARBY 的阈值必须非负，负数在运行期抛出 PARuntimeError。
+# @instance BOX 0 0 10 10 0.90
+# @instance BOX 20 0 10 10 0.80
+# @expect runtime_error "requires a non-negative threshold"
+EXPORT _NEARBY(_INST_ID(1), _INST_ID(2), -1) AS nearby

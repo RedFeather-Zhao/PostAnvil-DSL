@@ -1,0 +1,11 @@
+# @description _NEARBY 使用平方距离比较且边界为 <=；阈值为 0 时仅同中心实例为真。
+# @instance BOX 0 0 10 10 0.90
+# @instance BOX 20 0 10 10 0.80
+# @expect export_bool exact_threshold true
+# @expect export_bool just_below false
+# @expect export_bool zero_threshold_same true
+INST a = _INST_ID(1)
+INST b = _INST_ID(2)
+EXPORT _NEARBY(a, b, 20) AS exact_threshold
+EXPORT _NEARBY(a, b, 19.999) AS just_below
+EXPORT _NEARBY(a, a, 0) AS zero_threshold_same

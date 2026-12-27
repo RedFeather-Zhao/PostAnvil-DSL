@@ -1,0 +1,5 @@
+# @description 宿主导入值的运行时类型与 IMPORT 声明不符时抛出 PARuntimeError。
+# @import STR THRESHOLD "not-a-number"
+# @expect runtime_error "type mismatch"
+IMPORT NUM threshold
+EXPORT threshold AS echoed

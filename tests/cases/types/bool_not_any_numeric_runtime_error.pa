@@ -1,0 +1,6 @@
+# @description NOT 的操作数必须实际为 BOOL；ANY 数值不能借隐式转换绕过检查。
+# @expect runtime_error "NOT operand type mismatch: expected BOOL, got NUM"
+RULE FUNC inverted(value: ANY) -> BOOL {
+	RETURN NOT value
+}
+EXPORT inverted(1) AS result

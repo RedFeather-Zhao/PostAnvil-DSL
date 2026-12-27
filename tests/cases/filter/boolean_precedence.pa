@@ -1,0 +1,10 @@
+# @description 括号优先于 AND，AND 优先于 OR；条件结果保持原有实例顺序。
+# @instance F 0 0 150 10 0.90
+# @instance F 0 0 10 150 0.90
+# @instance F 0 0 150 150 0.30
+# @instance F 0 0 10 10 0.90
+# @expect count F 2
+# @expect ids F 1 2
+RULE FILTER "f" {
+	(self.w > 100 OR self.h > 100) AND self.conf > 0.5
+}

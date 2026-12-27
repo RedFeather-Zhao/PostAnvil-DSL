@@ -1,0 +1,14 @@
+# @description SORT 原地降序重排 ID 列表；后续 FILTER 看到重建后的实时 index。
+# @instance PERSON 0 0 10 10 0.50
+# @instance PERSON 0 0 20 20 0.50
+# @instance PERSON 0 0 30 30 0.50
+# @expect count PERSON 1
+# @expect ids PERSON 3
+# @expect inst_num PERSON 1 AREA 900
+# @expect inst_num PERSON 1 INDEX 1
+RULE SORT "person" {
+	self.area DESC
+}
+RULE FILTER "person" {
+	self.index <= 1
+}

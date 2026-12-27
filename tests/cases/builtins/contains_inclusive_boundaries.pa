@@ -1,0 +1,21 @@
+# @description _CONTAINS 使用闭区间边界：等尺寸、贴内边界都算包含；越过任一边界则不算。
+# @instance OUTER 10 10 100 100 0.90
+# @instance SAME 10 10 100 100 0.90
+# @instance INNER 20 20 20 20 0.90
+# @instance EDGE_OUT 100 10 20 10 0.90
+# @instance EDGE_IN 100 100 10 10 0.90
+# @expect export_bool same_is_contained true
+# @expect export_bool inner_is_contained true
+# @expect export_bool edge_out_is_contained false
+# @expect export_bool edge_in_is_contained true
+# @expect export_bool outer_inside_inner false
+INST outer = _INST_ID(1)
+INST same = _INST_ID(2)
+INST inner = _INST_ID(3)
+INST edge_out = _INST_ID(4)
+INST edge_in = _INST_ID(5)
+EXPORT _CONTAINS(same, outer) AS same_is_contained
+EXPORT _CONTAINS(inner, outer) AS inner_is_contained
+EXPORT _CONTAINS(edge_out, outer) AS edge_out_is_contained
+EXPORT _CONTAINS(edge_in, outer) AS edge_in_is_contained
+EXPORT _CONTAINS(outer, inner) AS outer_inside_inner

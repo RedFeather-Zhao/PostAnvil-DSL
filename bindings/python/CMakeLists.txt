@@ -16,5 +16,5 @@ if(MSVC)
 endif()
 
 install(TARGETS postanvil_python
-    LIBRARY DESTINATION postanvil
-    RUNTIME DESTINATION postanvil)
+    LIBRARY DESTINATION postanvil COMPONENT python
+    RUNTIME DESTINATION postanvil COMPONENT python)

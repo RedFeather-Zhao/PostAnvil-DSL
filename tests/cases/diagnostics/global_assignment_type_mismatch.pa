@@ -1,0 +1,6 @@
+NUM x = 1
+x = "wrong"
+EXPORT x AS value
+# @expect compile_error semantic
+# @expect compile_what_contains "assigned with STR"
+# @description 全局变量赋值必须与声明类型兼容。

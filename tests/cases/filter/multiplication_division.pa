@@ -1,0 +1,17 @@
+# @description 多个 FILTER 规则串联，检查乘除运算和不同类别的独立成员关系。
+# @instance E 0 0 20 30 0.50
+# @instance E 0 0 10 10 0.50
+# @instance E 0 0 15 15 0.50
+# @instance E2 10 0 20 10 0.50
+# @instance E2 100 0 20 10 0.50
+# @instance E2 30 0 30 10 0.50
+# @expect count E 1
+# @expect ids E 1
+# @expect count E2 2
+# @expect ids E2 4 6
+RULE FILTER "e" {
+	self.w * self.h > 300
+}
+RULE FILTER "e2" {
+	self.x1 / self.w < 2
+}

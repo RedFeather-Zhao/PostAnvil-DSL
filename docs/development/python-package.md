@@ -4,7 +4,8 @@
 
 Python wheel 使用 `scikit-build-core` 调用同一份 CMake 工程。`pybind11` 扩展会静态
 链接 PostAnvil 和 ANTLR Runtime，因此安装 wheel 的最终用户不需要另外安装 CMake、
-ANTLR 或本机动态库。
+ANTLR 或本机动态库。wheel 仅安装 Python 包和扩展及其元数据。C++ 头文件、静态库和
+CMake 配置由原生开发包提供。
 
 ## 本页目录
 
@@ -63,13 +64,13 @@ python -m pip install "postanvil[ultralytics]"
 如果拿到的是本地 wheel 文件，在 **目标 Python 环境** 中执行：
 
 ```bash
-python -m pip install /path/to/postanvil-0.8.0-cp314-cp314-linux_x86_64.whl
+python -m pip install /path/to/postanvil-0.8.7-cp314-cp314-linux_x86_64.whl
 ```
 
 Windows PowerShell 示例：
 
 ```powershell
-python -m pip install .\downloads\postanvil-0.8.0-cp314-cp314-win_amd64.whl
+python -m pip install .\downloads\postanvil-0.8.7-cp314-cp314-win_amd64.whl
 ```
 
 wheel 文件名中的 Python ABI 和平台必须与用户环境匹配。例如，`cp314-cp314-win_amd64`
@@ -148,7 +149,7 @@ python -m build --wheel --no-isolation
 产物位于 `dist/`，例如：
 
 ```text
-dist/postanvil-0.8.0-cp314-cp314-win_amd64.whl
+dist/postanvil-0.8.7-cp314-cp314-win_amd64.whl
 ```
 
 `python -m build` 只负责生成发布文件，不会自动把它安装到当前环境。构建结束后仍需执行
@@ -160,7 +161,7 @@ dist/postanvil-0.8.0-cp314-cp314-win_amd64.whl
 
 ```bash
 python -m pip install --force-reinstall --no-deps \
-  dist/postanvil-0.8.0-cp314-cp314-win_amd64.whl
+  dist/postanvil-0.8.7-cp314-cp314-win_amd64.whl
 python -m pip check
 python -c "import postanvil; print(postanvil.__version__); print(postanvil.__file__)"
 ```
@@ -168,7 +169,7 @@ python -c "import postanvil; print(postanvil.__version__); print(postanvil.__fil
 Windows PowerShell 可以写成一行：
 
 ```powershell
-python -m pip install --force-reinstall --no-deps .\dist\postanvil-0.8.0-cp314-cp314-win_amd64.whl
+python -m pip install --force-reinstall --no-deps .\dist\postanvil-0.8.7-cp314-cp314-win_amd64.whl
 ```
 
 从工程根目录运行仓库自带的冒烟测试：
@@ -190,47 +191,49 @@ python -c "import runpy; runpy.run_path('bindings/python/ultralytics_smoke_test.
 import postanvil
 
 source = '''
-RULE FILTER "global" {
+RULE FILTER @ALL_CLASS {
 	self.conf >= 0.5
 }
 '''
 
 scene = postanvil.Scene(postanvil.Image(640, 640))
-scene.add("person", postanvil.Instance(10, 20, 100, 200, 0.9))
-scene.add("person", postanvil.Instance(30, 40, 80, 120, 0.2))
+first = scene.inst_add(postanvil.Instance(10, 20, 100, 200, 0.9))
+second = scene.inst_add(postanvil.Instance(30, 40, 80, 120, 0.2))
+scene.cls_add_inst("person", first)
+scene.cls_add_inst("person", second)
 result = postanvil.compile(source).evaluate(scene)
-assert result.count("PERSON") == 1
+assert result.cls_inst_count("PERSON") == 1
 ```
 
-`Instance` 只保存检测框、置信度和动态属性，不保存类别。类别关系由
-`Scene.add(cls_name, instance)` 建立；同一实例 ID 可以属于多个类别，但始终对应
-Scene 中同一个实例对象。
+`Instance` 只保存检测框、置信度和动态属性，不保存类别。`Scene.inst_add(instance)`
+创建实例并返回无类别上下文的句柄；`Scene.cls_add_inst(cls_name, handle)` 单独建立
+类别关系。同一实例 ID 可以属于多个类别，但始终对应 Scene 中同一个实例对象。
 
-`Scene.add()` 返回一个 `InstanceHandle`，句柄包含 Scene 内稳定 `id`和当前
-类别上下文 `cls_name`。可以用句柄将同一实例加入其他类别，不会复制检测框：
+`Scene.cls_inst_at()` 和 `Scene.cls_handles()` 返回带类别上下文的句柄。可以用
+`inst_add()` 返回的句柄将同一实例加入多个类别，不会复制检测框：
 
 ```python
 scene = postanvil.Scene(postanvil.Image(640, 640))
-person = scene.add("person", postanvil.Instance(10, 20, 100, 200, 0.9))
-scene.append_to_class("foreground", person)
+person = scene.inst_add(postanvil.Instance(10, 20, 100, 200, 0.9))
+scene.cls_add_inst("person", person)
+scene.cls_add_inst("foreground", person)
 
 assert person.id == 1
-assert scene.instance_ids("PERSON") == [1]
-assert scene.instance_ids("FOREGROUND") == [1]
-assert scene.instance_count == 1
+assert scene.cls_insts("PERSON") == [1]
+assert scene.cls_insts("FOREGROUND") == [1]
+assert scene.inst_count == 1
 ```
 
-`Scene.handles(cls_name)` 返回带该类别上下文的句柄；`get_by_id(id)` 返回不带类别
-上下文的句柄；`get_by_index(cls_name, index)` 使用从 1 开始的类别内位置。
-`append_id_to_class()` 适用于已有 ID，`replace_class_ids()` 用一组 ID 整体替换类别
-成员。这些操作只修改类别成员关系，不改变实例本身。
+`Scene.cls_handles(cls_name)` 返回带类别上下文的句柄；`inst_handle(id)` 返回不带类别
+上下文的句柄；`cls_inst_at(cls_name, index)` 使用从 1 开始的类别内位置。
+`cls_add_inst()` 追加已有实例，`cls_set_insts()` 用一组 ID 整体替换类别成员。
 
 Python 也支持用 `InstanceHandle` 交换 DSL `INST` 值：
 
 ```python
-scene.add_import("ANCHOR", person)
+scene.io_import("ANCHOR", person)
 result = postanvil.compile("IMPORT INST anchor\nEXPORT anchor AS selected").evaluate(scene)
-selected = result.get_export("selected")
+selected = result.io_export("selected")
 assert isinstance(selected, postanvil.InstanceHandle)
 assert selected.id == person.id
 ```
@@ -241,22 +244,22 @@ assert selected.id == person.id
 
 ```python
 try:
-    postanvil.compile(source)
+	postanvil.compile(source)
 except postanvil.PACompileError as error:
-    print(error.kind, error.line, error.column)
-    print(error.message)
-    if error.hint:
-        print("help:", error.hint)
+	print(error.kind, error.line, error.column)
+	print(error.message)
+	if error.hint:
+		print("help:", error.hint)
 ```
 
 ## 开发者构建方式
 
 ### 从 GitHub Actions 下载多平台 wheel
 
-仓库的 `.github/workflows/wheels.yml` 会在 push、Pull Request、推送 `v*` 标签时运行，
-也可以在 GitHub 的 **Actions → python-wheels → Run workflow** 中手工触发。普通 push 和
-Pull Request 构建 Python 3.12 作为快速回归；`v*` 版本标签和手动触发构建 Python
-3.9–3.14 的完整发布矩阵。工作流会分别在 Windows、Linux 和 macOS 上构建，并上传按
+仓库的 `.github/workflows/wheels.yml` 会在分支 push、Pull Request 时运行，也可以在
+GitHub 的 **Actions → python-wheels → Run workflow** 中手工触发。普通 push 和
+Pull Request 构建 Python 3.12 作为快速回归；手动触发以及由 `release.yml` 调用的
+`v*` 标签发布构建 Python 3.9–3.14 的完整矩阵。工作流会分别在 Windows、Linux 和 macOS 上构建，并上传按
 平台、运行器架构区分的 artifact，例如：
 
 ```text
@@ -288,6 +291,10 @@ Linux 或 macOS 将 artifact 名称替换为对应平台和运行器架构。Git
 $wheel = Get-ChildItem .\downloads\wheels-Windows\*.whl | Select-Object -First 1
 python -m pip install $wheel.FullName
 ```
+
+发布版本可以直接从仓库的 **Releases** 页面下载，不受单次 Actions artifact 的
+14 天保留期限制。Release 会同时附带各平台 wheel、C++ SDK、Android SDK 和
+`SHA256SUMS.txt`；只有全部构建通过才会创建。
 
 ### 仅调试 Python 扩展：直接使用 CMake
 
@@ -339,7 +346,7 @@ python -m pip install "postanvil[ultralytics]"
 对本地 wheel 安装可选依赖：
 
 ```bash
-python -m pip install "./dist/postanvil-0.8.0-<python>-<abi>-<platform>.whl[ultralytics]"
+python -m pip install "./dist/postanvil-0.8.7-<python>-<abi>-<platform>.whl[ultralytics]"
 ```
 
 编译一次规则，然后复用于每个 `Results`：
@@ -350,7 +357,7 @@ import postanvil
 
 model = YOLO("model.pt")
 program = postanvil.compile('''
-RULE FILTER "global" {
+RULE FILTER @ALL_CLASS {
 	self.conf >= 0.5
 }
 ''')
@@ -365,7 +372,7 @@ for detection in model("image.jpg"):
 ```python
 scene = postanvil.from_ultralytics(detection)
 output = program.evaluate(scene)
-print(output.count("PERSON"))
+print(output.cls_inst_count("PERSON"))
 ```
 
 `apply_ultralytics()` 会原地更新并返回输入的 Ultralytics `Results`。转换使用
@@ -392,12 +399,12 @@ Ultralytics `Results` 和 `Boxes` 的字段定义见其
 2. `pyproject.toml` 中的 `[project].version`；
 3. `src/api.cpp` 中 `postanvil::version()` 返回的字符串。
 
-例如发布 `0.8.0` 时，三处都必须改为 `0.8.0`。然后执行：
+例如发布 `0.8.7` 时，三处都必须改为 `0.8.7`。然后执行：
 
 ```bash
 python -m build --wheel
-python -m pip install --force-reinstall --no-deps dist/postanvil-0.8.0-<python>-<abi>-<platform>.whl
-python -c "import importlib.metadata as m, postanvil; assert m.version('postanvil') == '0.8.0'; assert postanvil.__version__ == '0.8.0'"
+python -m pip install --force-reinstall --no-deps dist/postanvil-0.8.7-<python>-<abi>-<platform>.whl
+python -c "import importlib.metadata as m, postanvil; assert m.version('postanvil') == '0.8.7'; assert postanvil.__version__ == '0.8.7'"
 python -m pip check
 ```
 

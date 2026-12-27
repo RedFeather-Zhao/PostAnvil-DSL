@@ -1,0 +1,8 @@
+# @description EXPORT 保留 BOOL、STR、NUM 的运行时类型，宿主可分别读取。
+# @instance PERSON 0 0 10 10 0.80
+# @expect export_num person_count 1
+# @expect export_bool flag true
+# @expect export_str label "ok"
+# @expect export_str constant "literal"
+EXPORT "person".count AS person_count, TRUE AS flag, "ok" AS label
+EXPORT "literal" AS constant

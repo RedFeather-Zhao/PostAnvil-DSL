@@ -1,0 +1,7 @@
+RULE FUNC f(x: NUM) -> NUM {
+	RETURN x
+}
+EXPORT f() AS value
+# @expect compile_error semantic
+# @expect compile_what_contains "expects 1 arguments, got 0"
+# @description 函数调用的参数数量必须与定义完全一致。

@@ -1,0 +1,4 @@
+# @description 导入别名不得覆盖已声明的全局名称。
+# @expect compile_error semantic
+# @expect compile_what_contains "already declared"
+IMPORT NUM a, NUM b AS A

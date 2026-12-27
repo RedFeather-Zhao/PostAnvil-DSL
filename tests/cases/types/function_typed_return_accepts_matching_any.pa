@@ -1,0 +1,6 @@
+# @description 声明为具体返回类型的函数接收实际类型匹配的 ANY 参数时可正常返回。
+# @expect export_num result 9.5
+RULE FUNC keep(value: ANY) -> NUM {
+	RETURN value
+}
+EXPORT keep(9.5) AS result

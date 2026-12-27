@@ -27,13 +27,15 @@ EXPORT "person".count AS kept
 
 program = postanvil.Compiler().compile(source)
 scene = postanvil.Scene(postanvil.Image(640, 480))
-scene.add("person", postanvil.Instance(10, 20, 80, 120, 0.90))
-scene.add("person", postanvil.Instance(30, 40, 60, 100, 0.40))
-scene.add_import("MIN_CONF", 0.60)
+first = scene.inst_add(postanvil.Instance(10, 20, 80, 120, 0.90))
+second = scene.inst_add(postanvil.Instance(30, 40, 60, 100, 0.40))
+scene.cls_add_inst("person", first)
+scene.cls_add_inst("person", second)
+scene.io_import("MIN_CONF", 0.60)
 
 result = program.evaluate(scene)
-assert result.count("PERSON") == 1
-assert result.get_export("kept") == 1.0
+assert result.cls_inst_count("PERSON") == 1
+assert result.io_export("kept") == 1.0
 ```
 
 也可以使用模块级便捷函数：
@@ -46,29 +48,47 @@ program = postanvil.compile(source)
 
 ## 实例句柄与类别成员
 
-`Scene.add()` 会创建一个 Scene 内实例，建立初始类别成员关系，并返回
-`InstanceHandle`。句柄的 `id` 在该 Scene 内稳定；`cls_name` 是句柄的当前类别上下文，
-不是 `Instance` 的字段。
+`Scene.inst_add()` 创建 Scene 内实例并返回不带类别上下文的 `InstanceHandle`；
+`Scene.cls_add_inst()` 单独建立类别成员关系。句柄的 `id` 在该 Scene 内稳定；
+`cls_name` 是访问时的类别上下文，不是 `Instance` 的字段。
 
 ```python
 scene = postanvil.Scene(postanvil.Image(640, 480))
-person = scene.add("person", postanvil.Instance(10, 20, 80, 120, 0.90))
-scene.append_to_class("foreground", person)
+person = scene.inst_add(postanvil.Instance(10, 20, 80, 120, 0.90))
+scene.cls_add_inst("person", person)
+scene.cls_add_inst("foreground", person)
 
 assert person.id == 1
-assert person.cls_name == "PERSON"
-assert scene.instance_ids("PERSON") == [1]
-assert scene.instance_ids("FOREGROUND") == [1]
-assert scene.instance_count == 1
+assert person.cls_name is None
+assert scene.cls_insts("PERSON") == [1]
+assert scene.cls_insts("FOREGROUND") == [1]
+assert scene.inst_count == 1
+assert postanvil.ALL_INST == "ALL_INST"
+assert scene.all_inst_count == 1
+assert scene.all_inst_ids() == [1]
+assert scene.all_inst_handles()[0].cls_name == "ALL_INST"
+assert "ALL_INST" not in scene.cls_names()
 ```
 
-`append_to_class(cls_name, handle)` 和 `append_id_to_class(cls_name, id)` 都是幂等操作。
-`replace_class_ids(cls_name, ids)` 用给定 ID 列表整体替换类别成员。`instance_ids()`
-返回 ID 列表；`instances()` 返回实例引用；`handles()` 返回带该类别上下文的句柄。
-`get_by_id()` 的句柄无类别上下文，`get_by_index()` 的 `index` 从 1 开始。
+`cls_add_inst(cls_name, handle)` 是幂等操作；`cls_set_insts(cls_name, ids)` 用给定 ID
+列表整体替换类别成员。`cls_insts()` 返回 ID 列表；`cls_instances()` 返回实例引用；
+`cls_handles()` 返回带类别上下文的句柄。`inst_handle()` 的句柄无类别上下文，
+`cls_inst_at()` 的 `index` 从 1 开始。
 
-Python 的 `add_import()` 接受 `bool`、数字、字符串和 `InstanceHandle`；DSL 导出
-`INST` 时，`get_export()` 也返回 `InstanceHandle`。句柄只能在其所属 Scene 中使用。
+用 `scene.cls_set_prop("person", "quality", 0.8)` 写入类别属性，再用
+`scene.cls_prop("PERSON", "QUALITY")` 读取。写入时自动创建不存在的类别。
+`count` 由运行时维护，写入会抛出 `PARuntimeError`。
+
+`Scene.inst_add()` 还会自动维护内置 `ALL_INST` 类别。Python 可通过
+`postanvil.ALL_INST`、`all_inst_count`、`all_inst_ids()`、`all_instances()` 和
+`all_inst_handles()` 显式访问该类别。`cls_names()` 故意不返回 `ALL_INST`，
+避免将内置类别误当为模型的普通标签。
+
+Python 的 `io_import()` 接受 `bool`、数字、字符串和 `InstanceHandle`；DSL 导出
+`INST` 时，`io_export()` 也返回 `InstanceHandle`。句柄只能在其所属 Scene 谱系中使用；
+独立 Scene 中同 id 的句柄并不相等，跨 Scene 读写属性或加入类别会抛出 `PARuntimeError`。
+句柄的 `==` 比较 Scene 归属和 id，忽略 `cls_name`；句柄可哈希，与 `None`、数字等其它
+Python 类型比较时为 `False`。同一 Scene 的深拷贝或求值副本共享归属。
 
 ## 结构化编译错误
 
@@ -110,7 +130,7 @@ import postanvil
 model = YOLO("model.pt")
 program = postanvil.compile('''
 IMPORT NUM min_conf
-RULE FILTER "global" {
+RULE FILTER @ALL_CLASS {
     self.conf >= min_conf
 }
 ''')
@@ -127,6 +147,9 @@ for detection in model("image.jpg"):
 坐标转换读取 Ultralytics 的 `[x1, y1, x2, y2]`，并转换成 PostAnvil 的左上角坐标、
 宽和高。跟踪结果的 track ID 保存在 `YOLO_TRACK_ID` 动态属性中。PostAnvil 自身的
 稳定 `id` 与 YOLO track ID 含义不同，不应混用。
+
+Ultralytics 类别名不得为保留名 `ALL_INST`；适配器会明确拒绝这种输入，
+防止模型标签与内置类别冲突。写回 YOLO 时仅枚举普通类别，不会输出 `ALL_INST`。
 
 当前适配器只允许把普通轴对齐检测框写回 YOLO。分割、姿态、OBB、分类、语义掩码和
 深度结果包含与框逐项关联的额外数据，单独更新框会造成不同步，因此会被明确拒绝。

@@ -1,0 +1,7 @@
+# @description 空条件块等价于没有额外筛选条件，所有成员都保留。
+# @instance A 0 0 10 10 0.90
+# @instance A 0 0 10 10 0.20
+# @expect count A 2
+# @expect ids A 1 2
+RULE FILTER "A" {
+}

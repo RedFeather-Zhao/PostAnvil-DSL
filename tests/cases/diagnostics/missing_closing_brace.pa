@@ -1,0 +1,5 @@
+RULE FILTER "A" {
+	self.conf > 0.5
+# @expect compile_error syntax
+# @expect compile_what_contains "Unexpected end of input."
+# @description 缺少块结束花括号时在 EOF 给出补全提示。

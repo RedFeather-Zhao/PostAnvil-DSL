@@ -22,6 +22,7 @@
 #include "program.hpp"
 #include "expr_compiler.hpp"
 #include "builtins.hpp"
+#include "runtime_check.hpp"
 
 namespace postanvil {
 
@@ -113,6 +114,7 @@ private: // Listener 回调实现
 				: hostName;
 			Type type = parseType(item->type());
 
+			check_declaration(localName, item);
 			m_type_scope.set_global(localName, type);
 
 			auto op = std::make_unique<ImportOperator>();
@@ -205,8 +207,7 @@ private: // Listener 回调实现
 	void enterFilter_rule(::PostAnvilParser::Filter_ruleContext* ctx) override {
 		m_current_kind = RuleKind::FILTER;
 		m_current_filter = std::make_unique<FilterOperator>();
-		m_current_filter->target_cls_expr =
-			m_expr_compiler.compileClassExpr(ctx->class_expr());
+		m_current_filter->target = compileClassSelector(ctx->class_selector());
 	}
 
 	void exitFilter_rule(::PostAnvilParser::Filter_ruleContext* /*ctx*/) override {
@@ -238,8 +239,7 @@ private: // Listener 回调实现
 	void enterAttr_rule(::PostAnvilParser::Attr_ruleContext* ctx) override {
 		m_current_kind = RuleKind::ATTR;
 		m_current_attr = std::make_unique<AttributeOperator>();
-		m_current_attr->target_cls_expr =
-			m_expr_compiler.compileClassExpr(ctx->class_expr());
+		m_current_attr->target = compileClassSelector(ctx->class_selector());
 	}
 
 	void exitAttr_rule(::PostAnvilParser::Attr_ruleContext* /*ctx*/) override {
@@ -273,6 +273,9 @@ private: // Listener 回调实现
 		}
 		else if (auto* cls_def = dynamic_cast<::PostAnvilParser::ClassAttrDefContext*>(lvalue)) {
 			attr_name = utils::get_upper_text(cls_def->IDENTIFIER());
+			if (attr_name == "COUNT") {
+				report_semantic_error("Class property COUNT is read-only", cls_def);
+			}
 			is_class_attr = true;
 			cls_name = utils::strip_quotes(utils::get_upper_text(cls_def->STRING()));
 		}
@@ -295,12 +298,8 @@ private: // Listener 回调实现
 	void enterGroup_rule(::PostAnvilParser::Group_ruleContext* ctx) override {
 		m_current_kind = RuleKind::GROUP;
 		m_current_group = std::make_unique<GroupOperator>();
-		auto class_exprs = ctx->class_expr();
-		if (class_exprs.size() >= 2) {
-			m_current_group->new_cls_expr = m_expr_compiler.compileClassExpr(class_exprs[0]);
-			m_current_group->source_cls_expr =
-				m_expr_compiler.compileClassExpr(class_exprs[1]);
-		}
+		m_current_group->new_cls_expr = m_expr_compiler.compileClassExpr(ctx->class_expr());
+		m_current_group->source = compileClassSelector(ctx->class_selector());
 	}
 
 	void exitGroup_rule(::PostAnvilParser::Group_ruleContext* /*ctx*/) override {
@@ -314,13 +313,8 @@ private: // Listener 回调实现
 	void enterAppend_rule(::PostAnvilParser::Append_ruleContext* ctx) override {
 		m_current_kind = RuleKind::APPEND;
 		m_current_append = std::make_unique<AppendOperator>();
-		auto class_exprs = ctx->class_expr();
-		if (class_exprs.size() >= 2) {
-			m_current_append->dest_cls_expr =
-				m_expr_compiler.compileClassExpr(class_exprs[0]);
-			m_current_append->source_cls_expr =
-				m_expr_compiler.compileClassExpr(class_exprs[1]);
-		}
+		m_current_append->dest_cls_expr = m_expr_compiler.compileClassExpr(ctx->class_expr());
+		m_current_append->source = compileClassSelector(ctx->class_selector());
 	}
 
 	void exitAppend_rule(::PostAnvilParser::Append_ruleContext* /*ctx*/) override {
@@ -339,8 +333,7 @@ private: // Listener 回调实现
 	void enterSort_rule(::PostAnvilParser::Sort_ruleContext* ctx) override {
 		m_current_kind = RuleKind::SORT;
 		m_current_sort = std::make_unique<SortOperator>();
-		m_current_sort->target_cls_expr =
-			m_expr_compiler.compileClassExpr(ctx->class_expr());
+		m_current_sort->target = compileClassSelector(ctx->class_selector());
 
 		for (auto* key_ctx : ctx->sort_block()->sort_key()) {
 			auto typed = m_expr_compiler.compile(key_ctx->expr());
@@ -370,9 +363,13 @@ private: // Listener 回调实现
 		m_current_func = std::make_unique<FuncOperator>();
 		m_current_func->name = utils::get_upper_text(ctx->name);
 		if (auto it = m_program.functions.find(m_current_func->name);
-			it != m_program.functions.end() && it->second.is_builtin) {
+			it != m_program.functions.end()) {
+			if (it->second.is_builtin) {
+				report_semantic_error(std::format(
+					"Function '{}' is a reserved built-in function", m_current_func->name), ctx);
+			}
 			report_semantic_error(std::format(
-				"Function '{}' is a reserved built-in function", m_current_func->name), ctx);
+				"Function '{}' already declared", m_current_func->name), ctx);
 		}
 
 		// 解析返回类型
@@ -383,11 +380,13 @@ private: // Listener 回调实现
 		auto& function_info = m_program.functions[m_current_func->name];
 		function_info.ret_type = ret_type;
 		function_info.param_types.clear();
+		function_info.is_compiling = true;
 
 		// 编译参数，视为导入的局部变量
 		if (ctx->typed_params()) {
 			for (auto const* param : ctx->typed_params()->typed_param()) {
 				auto name = utils::get_upper_text(param->param_name);
+				check_declaration(name, param);
 				Type param_type = parseType(param->param_type);
 				m_type_scope.set_local(name, param_type);
 				m_current_func->param_names.emplace_back(name);
@@ -405,16 +404,14 @@ private: // Listener 回调实现
 		// 生成 CompiledFunc
 		auto& param_names = m_current_func->param_names;
 		m_current_func->body = [param_names, body_stmts]
-		(const std::vector<Val>& args, const Instance& self, EvaluationContext& ctx) -> Val
+		(const std::vector<Val>& args, EvaluationContext& ctx) -> Val
 		{
 			ctx.push_scope();
-			const Instance* previous_inst = ctx.curr_inst;
-			ctx.curr_inst = &self;
 
 			// 导入参数并执行
 			size_t arg_count = std::min(args.size(), param_names.size());
 			for (size_t i = 0; i < arg_count; ++i) {
-				ctx.set_var(param_names[i], args[i]);
+				ctx.define_var(param_names[i], args[i]);
 			}
 			for (auto& stmt : body_stmts) {
 				if (ctx.is_returned) {
@@ -423,7 +420,6 @@ private: // Listener 回调实现
 				stmt(ctx);
 			}
 
-			ctx.curr_inst = previous_inst;
 			ctx.pop_scope();
 
 			// 返回计算值
@@ -437,7 +433,9 @@ private: // Listener 回调实现
 
 	void exitFunc_rule(::PostAnvilParser::Func_ruleContext* /*ctx*/) override {
 		if (m_current_func) {
-			m_program.functions[m_current_func->name].func = m_current_func->body;
+			auto& function_info = m_program.functions[m_current_func->name];
+			function_info.func = m_current_func->body;
+			function_info.is_compiling = false;
 			m_program.operators.emplace_back(std::move(m_current_func));
 		}
 		m_type_scope.pop();
@@ -453,6 +451,7 @@ private: // Listener 回调实现
 	 */
 	StatementFunc compileFuncVarDef(::PostAnvilParser::StmtVarDefContext* ctx) {
 		std::string name = utils::get_upper_text(ctx->IDENTIFIER());
+		check_declaration(name, ctx);
 		auto typed = m_expr_compiler.compile(ctx->expr());
 		Type declared = parseType(ctx->type());
 		if (type_strict_equal(declared, Type::T_ANY)) {
@@ -465,9 +464,13 @@ private: // Listener 回调实现
 		}
 		m_type_scope.set_local(name, declared);
 
-		return [name, func = std::move(typed.func)](EvaluationContext& ctx) {
-			Val val = func(*ctx.curr_inst, ctx);
-			ctx.set_var(name, val);
+		return [name, declared, func = std::move(typed.func)](EvaluationContext& ctx) {
+			Val val = func(ctx);
+			detail::require_runtime_type(
+				val,
+				declared,
+				std::format("Local variable '{}'", name));
+			ctx.define_var(name, std::move(val));
 		};
 	}
 
@@ -492,8 +495,12 @@ private: // Listener 回调实现
 		}
 		// 赋值并不改变变量类型
 
-		return [name, func = std::move(typed.func)](EvaluationContext& ctx) {
-			Val val = func(*ctx.curr_inst, ctx);
+		return [name, existing, func = std::move(typed.func)](EvaluationContext& ctx) {
+			Val val = func(ctx);
+			detail::require_runtime_type(
+				val,
+				existing,
+				std::format("Variable '{}'", name));
 			ctx.set_var(name, val);
 		};
 	}
@@ -546,13 +553,13 @@ private: // Listener 回调实现
 			}
 			m_type_scope.pop();
 		}
-		branches.emplace_back([](const Instance&, EvaluationContext&) { return true; },
+		branches.emplace_back([](EvaluationContext&) { return true; },
 			std::move(else_stmts));
 
 		// 生成闭包：依次判断 if -> elif -> else
 		return [branches = std::move(branches)](EvaluationContext& ctx) {
 			for (const auto& branch : branches) {
-				if (!branch.cond(*ctx.curr_inst, ctx)) {
+				if (!branch.cond(ctx)) {
 					continue;
 				}
 				ctx.push_scope();
@@ -577,13 +584,18 @@ private: // Listener 回调实现
 	StatementFunc compileForStmt(::PostAnvilParser::ForStmtContext* ctx) {
 		m_type_scope.push();
 		std::string loop_var = utils::get_upper_text(ctx->IDENTIFIER());
-		auto class_expr = m_expr_compiler.compileClassExpr(ctx->class_expr());
-
-		// "global" 遍历类别名；普通类别遍历 INST。动态类别表达式运行时决定。
-		Type loop_type = Type::T_ANY;
-		if (ctx->class_expr()->STRING()) {
-			auto literal = utils::strip_quotes(utils::get_upper_text(ctx->class_expr()->STRING()));
-			loop_type = literal == EvaluationContext::GLOBAL_TARGET ? Type::T_STR : Type::T_INST;
+		auto* source = ctx->for_source();
+		StrFunc class_expr;
+		enum class ForSourceKind { CLASS, ALL_CLASSES };
+		ForSourceKind source_kind = ForSourceKind::CLASS;
+		Type loop_type = Type::T_INST;
+		if (source->class_group()) {
+			auto group_name = parseBuiltinGroup(source->class_group());
+			source_kind = ForSourceKind::ALL_CLASSES;
+			loop_type = Type::T_STR;
+		}
+		else {
+			class_expr = m_expr_compiler.compileClassExpr(source->class_expr());
 		}
 		m_type_scope.set_local(loop_var, loop_type);
 
@@ -593,15 +605,11 @@ private: // Listener 回调实现
 		}
 		m_type_scope.pop();
 
-		return [loop_var, class_expr, body_stmts](EvaluationContext& ctx) {
-			std::string cls_name = class_expr(ctx.scene.inst_dummy(), ctx);
-
-			// 特殊处理 "GLOBAL"：遍历所有类别
-			if (cls_name == "GLOBAL") {
-				// TODO: "GLOBAL"视为所有类别的分组，未来支持若干类合并为一组，同样支持循环
-				for (const auto& [global_cls_name, _] : ctx.scene.class_index()) {
+		return [loop_var, class_expr, source_kind, body_stmts](EvaluationContext& ctx) {
+			if (source_kind == ForSourceKind::ALL_CLASSES) {
+				for (const auto& cls_name : ctx.scene.cls_names()) {
 					ctx.push_scope();
-					ctx.set_var(loop_var, global_cls_name);
+					ctx.define_var(loop_var, cls_name);
 					for (auto& stmt : body_stmts) {
 						if (ctx.is_returned) {
 							break;
@@ -615,18 +623,16 @@ private: // Listener 回调实现
 				}
 				return;
 			}
-
 			// 普通类别
-			const auto& class_index = ctx.scene.class_index();
-			auto it = class_index.find(cls_name);
-			if (it == class_index.end()) {
+			std::string cls_name = class_expr(ctx);
+			if (!ctx.scene.cls_exists(cls_name)) {
 				return;
 			}
 
-			for (const auto id : it->second) {
+			for (const auto id : ctx.scene.cls_insts(cls_name)) {
 				ctx.push_scope();
 				auto current = ctx.enter_instance(InstanceHandle{ id, cls_name });
-				ctx.set_var(loop_var, Val(ctx.curr_handle));
+				ctx.define_var(loop_var, Val(ctx.curr_handle));
 				for (auto& stmt : body_stmts) {
 					if (ctx.is_returned) {
 						break;
@@ -664,12 +670,12 @@ private: // Listener 回调实现
 				}
 			}
 			return [func = std::move(typed.func)](EvaluationContext& ctx) {
-				Val val = func(*ctx.curr_inst, ctx);
+				Val val = func(ctx);
 				ctx.do_return(std::move(val));
 			};
 		}
 		return [func = std::move(typed.func)](EvaluationContext& ctx) {
-			(void)func(*ctx.curr_inst, ctx);
+			(void)func(ctx);
 		};
 	}
 
@@ -693,7 +699,7 @@ private: // Listener 回调实现
 		}
 
 		return [func = std::move(typed.func)](EvaluationContext& ctx) {
-			Val val = func(*ctx.curr_inst, ctx);
+			Val val = func(ctx);
 			ctx.do_return(std::move(val));
 		};
 	}
@@ -725,6 +731,38 @@ private: // Listener 回调实现
 	}
 
 	// ======================== Helpers ============================
+
+	void check_declaration(const std::string& name, const antlr4::ParserRuleContext* ctx) const {
+		if (m_type_scope.contains_current(name)) {
+			report_semantic_error(std::format("Variable '{}' already declared in this scope", name), ctx);
+		}
+	}
+
+	std::string parseBuiltinGroup(::PostAnvilParser::Class_groupContext* ctx) {
+		auto name = utils::get_upper_text(ctx->IDENTIFIER());
+		if (name != "ALL_CLASS") {
+			report_semantic_error(std::format(
+				"Unknown class group '@{}'; available built-in group is @ALL_CLASS",
+				name), ctx);
+		}
+		return name;
+	}
+
+	ClassSelector compileClassSelector(
+		::PostAnvilParser::Class_selectorContext* ctx)
+	{
+		ClassSelector selector;
+		if (ctx->class_group()) {
+			parseBuiltinGroup(ctx->class_group());
+			selector.kind = ClassSelector::Kind::ALL_CLASSES;
+			return selector;
+		}
+
+		for (auto* class_expr : ctx->class_expr()) {
+			selector.class_exprs.emplace_back(m_expr_compiler.compileClassExpr(class_expr));
+		}
+		return selector;
+	}
 
 	/**
 	 * @brief 解析类型节点为 Type 枚举

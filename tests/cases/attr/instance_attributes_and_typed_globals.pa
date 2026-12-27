@@ -1,0 +1,20 @@
+# @description 类型化全局、ATTR 动态属性、全局赋值和多导出项共同工作。
+# @instance PERSON 0 0 10 10 0.90
+# @instance PERSON 0 0 10 10 0.50
+# @expect inst_num PERSON 1 RISK 1.8
+# @expect inst_num PERSON 2 RISK 1.0
+# @expect inst_bool PERSON 1 IS_CHILD false
+# @expect export_num BiliBili 514
+# @expect export_str GanBei "QwQ"
+# @expect export_bool YouAreHappy true
+NUM bilibili = 114514
+STR ganbei = "QwQ"
+BOOL are_you_happy = TRUE
+ANY inferred_count = "person".count
+RULE ATTR "person" {
+	self.risk = self.conf * 2.0
+	self.is_child = FALSE
+}
+bilibili = 514
+EXPORT bilibili AS BiliBili, ganbei AS GanBei
+EXPORT are_you_happy AS YouAreHappy

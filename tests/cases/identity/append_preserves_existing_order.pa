@@ -1,0 +1,11 @@
+# @description APPEND 保留目标类别已有成员，并把新匹配的 ID 按源顺序追加在后。
+# @instance VIP 0 0 10 10 0.20
+# @instance PERSON 0 0 10 10 0.90
+# @instance PERSON 0 0 10 10 0.70
+# @instance PERSON 0 0 10 10 0.40
+# @expect ids VIP 1 2 3
+# @expect ids PERSON 2 3 4
+# @expect count PERSON 3
+RULE APPEND "VIP" FROM "PERSON" {
+	self.conf > 0.5
+}

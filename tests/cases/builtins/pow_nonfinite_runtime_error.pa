@@ -1,0 +1,3 @@
+# @description _POW 产生 NaN/无穷等非有限结果时抛出 PARuntimeError。
+# @expect runtime_error "_POW produced a non-finite result"
+EXPORT _POW(-1, 0.5) AS value

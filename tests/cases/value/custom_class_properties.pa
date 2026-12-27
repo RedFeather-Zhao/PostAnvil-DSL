@@ -1,0 +1,10 @@
+# @description ATTR 可设置类别共享动态属性，表达式可引用全局变量和数值运算。
+# @instance CAR 0 0 10 10 0.90
+# @instance CAR 0 0 10 10 0.50
+# @expect class_num CAR AVG_CONF 0.5
+# @expect class_num CAR TOTAL_AREA 400
+NUM test_val = 0.5
+RULE ATTR "car" {
+	"car".avg_conf = test_val
+	"car".total_area = 400 * 2 / 2
+}

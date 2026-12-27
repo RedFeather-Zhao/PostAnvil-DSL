@@ -1,0 +1,26 @@
+# @description 多个 ELIF 可以各自另起一行，分支按顺序只执行第一个命中的路径。
+# @instance PERSON 0 0 10 10 0.95
+# @instance PERSON 0 0 10 10 0.80
+# @instance PERSON 0 0 10 10 0.60
+# @instance PERSON 0 0 10 10 0.40
+# @expect inst_num PERSON 1 LEVEL 4
+# @expect inst_num PERSON 2 LEVEL 3
+# @expect inst_num PERSON 3 LEVEL 2
+# @expect inst_num PERSON 4 LEVEL 1
+RULE FUNC level(conf: NUM) -> NUM {
+	IF conf > 0.9 {
+		RETURN 4
+	}
+	ELIF conf > 0.7 {
+		RETURN 3
+	}
+	ELIF conf > 0.5 {
+		RETURN 2
+	}
+	ELSE {
+		RETURN 1
+	}
+}
+RULE ATTR "person" {
+	self.level = level(self.conf)
+}

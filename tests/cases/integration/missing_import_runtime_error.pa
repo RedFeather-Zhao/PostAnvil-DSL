@@ -1,0 +1,5 @@
+# @description 缺少宿主导入值时执行阶段抛出 PARuntimeError，并定位到 IMPORT 算子。
+# @expect runtime_error "not provided by host"
+# @expect runtime_what_contains "IMPORT"
+IMPORT NUM missing_value
+EXPORT missing_value AS echoed

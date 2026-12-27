@@ -1,0 +1,11 @@
+# @description 多键排序先比较面积升序，再比较置信度降序；完全相等的键保持原相对顺序。
+# @instance PERSON 0 0 10 10 0.50
+# @instance PERSON 10 0 10 10 0.90
+# @instance PERSON 20 0 20 20 0.80
+# @instance PERSON 30 0 10 10 0.50
+# @expect ids PERSON 2 1 4 3
+# @expect count PERSON 4
+RULE SORT "person" {
+	self.area ASC
+	self.conf DESC
+}

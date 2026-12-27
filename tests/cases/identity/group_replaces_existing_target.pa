@@ -1,0 +1,12 @@
+# @description GROUP 用本次匹配的 ID 整体替换目标类别，目标原有但未命中的成员被移除。
+# @instance P 0 0 10 10 0.90
+# @instance P 0 0 10 10 0.30
+# @instance Q 0 0 10 10 0.80
+# @expect ids Q 1
+# @expect count Q 1
+# @expect ids P 1 2
+# @expect inst_count 3
+# @expect by_id_num 3 CONF 0.8
+RULE GROUP "Q" FROM "P" {
+	self.conf > 0.5
+}

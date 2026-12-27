@@ -1,0 +1,4 @@
+# @description 动态指定的未知图像属性名在执行期报告具体属性名。
+# @expect runtime_error "Unknown image property 'DEPTH'"
+STR prop = "depth"
+EXPORT img.(prop) AS value

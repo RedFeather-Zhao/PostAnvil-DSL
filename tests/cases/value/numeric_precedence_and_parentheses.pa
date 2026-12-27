@@ -1,0 +1,13 @@
+# @description 数值算术优先级、左结合、一元负号和小数字面量。
+# @expect export_num multiplication_before_add 14
+# @expect export_num parentheses_first 20
+# @expect export_num negative_product 6
+# @expect export_num subtraction_left_assoc 5
+# @expect export_num division_left_assoc 2
+# @expect export_num decimal_literal 1.75
+EXPORT 2 + 3 * 4 AS multiplication_before_add
+EXPORT (2 + 3) * 4 AS parentheses_first
+EXPORT -2 * -3 AS negative_product
+EXPORT 10 - 3 - 2 AS subtraction_left_assoc
+EXPORT 20 / 5 / 2 AS division_left_assoc
+EXPORT 1.5 + .25 AS decimal_literal

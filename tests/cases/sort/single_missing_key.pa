@@ -1,0 +1,4 @@
+# @description 单成员类别也求值排序键。
+# @instance X 0 0 10 10 0.5
+# @expect runtime_error "Property 'MISSING' not found"
+RULE SORT "x" { self.missing ASC }

@@ -1,0 +1,9 @@
+# @description APPEND 是幂等的成员关系并集，重复执行不重复插入且保留首次出现顺序。
+# @instance PERSON 0 0 10 10 0.90
+# @instance PERSON 0 0 10 10 0.70
+# @expect count SELECTED 2
+# @expect ids SELECTED 1 2
+# @expect ids PERSON 1 2
+# @expect inst_count 2
+RULE APPEND "selected" FROM "person" {}
+RULE APPEND "selected" FROM "person" {}

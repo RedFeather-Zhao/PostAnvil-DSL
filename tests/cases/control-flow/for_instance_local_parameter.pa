@@ -1,0 +1,21 @@
+# @description 循环产生的 INST 可以赋给局部变量并传入函数，函数返回值参与条件计算。
+# @instance CAR 0 0 10 10 0.50
+# @instance CAR 0 0 20 20 0.95
+# @instance CAR 0 0 30 30 0.70
+# @expect class_num CAR MAX_CONF 0.95
+RULE FUNC read_conf(item: INST) -> NUM {
+	RETURN item.conf
+}
+RULE FUNC max_conf(cls: STR) -> NUM {
+	NUM best = 0
+	FOR obj IN cls {
+		INST current = obj
+		IF read_conf(current) > best {
+			best = read_conf(current)
+		}
+	}
+	RETURN best
+}
+RULE ATTR "car" {
+	"car".max_conf = max_conf("car")
+}

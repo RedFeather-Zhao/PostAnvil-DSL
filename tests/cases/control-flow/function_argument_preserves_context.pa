@@ -1,0 +1,17 @@
+# @description 把 self 作为 INST 实参传入函数时，cls 和 index 的类别上下文保持不变。
+# @instance PERSON 0 0 10 10 0.90
+# @instance PERSON 0 0 10 10 0.70
+RULE FUNC item_cls(item: INST) -> STR {
+	RETURN item.cls
+}
+RULE FUNC item_index(item: INST) -> NUM {
+	RETURN item.index
+}
+RULE ATTR "person" {
+	self.seen_cls = item_cls(self)
+	self.seen_index = item_index(self)
+}
+# @expect inst_str PERSON 1 SEEN_CLS PERSON
+# @expect inst_str PERSON 2 SEEN_CLS PERSON
+# @expect inst_num PERSON 1 SEEN_INDEX 1
+# @expect inst_num PERSON 2 SEEN_INDEX 2

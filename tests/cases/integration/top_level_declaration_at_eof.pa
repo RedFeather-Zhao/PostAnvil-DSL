@@ -1,0 +1,4 @@
+# @description 最后一条顶层声明可以直接结束于文件尾，不要求末尾换行。
+# @expect export_num answer 42
+NUM answer = 42
+EXPORT answer AS answer

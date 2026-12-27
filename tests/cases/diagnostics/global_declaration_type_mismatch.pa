@@ -1,0 +1,5 @@
+NUM x = "wrong"
+EXPORT x AS value
+# @expect compile_error semantic
+# @expect compile_what_contains "initialized with STR"
+# @description 全局变量声明初始化值必须与声明类型兼容。

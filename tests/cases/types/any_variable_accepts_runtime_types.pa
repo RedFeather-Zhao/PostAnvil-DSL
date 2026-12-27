@@ -1,0 +1,16 @@
+# @description 从动态表达式初始化的 ANY 变量保持动态类型，可接收所有实际类型。
+# @instance P 0 0 10 10 0.80
+# @expect export_num number_value 42
+# @expect export_str string_value "text"
+# @expect export_bool bool_value true
+# @expect export_inst instance_value 1
+RULE FUNC roundtrip(value: ANY) -> ANY {
+	ANY held = value
+	held = value
+	RETURN held
+}
+INST item = _INST_ID(1)
+EXPORT roundtrip(42) AS number_value
+EXPORT roundtrip("text") AS string_value
+EXPORT roundtrip(TRUE) AS bool_value
+EXPORT roundtrip(item) AS instance_value

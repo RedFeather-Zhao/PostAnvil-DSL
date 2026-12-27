@@ -1,0 +1,15 @@
+# @description 临时类别组按书写顺序处理；同一 ID 的共享实例在每个类别视图各被处理一次。
+# @instance A 0 0 10 10 0.50
+# @instance B 0 0 10 10 0.50
+# @add_to B 1
+RULE ATTR "b", "a" {
+	self.touch = self.conf + 1
+}
+# @expect ids A 1
+# @expect ids B 2
+# @expect count B 1
+# @expect by_id_num 1 TOUCH 1.5
+# @expect inst_count 2
+RULE FILTER "a", "b" {
+	self.index == 1
+}

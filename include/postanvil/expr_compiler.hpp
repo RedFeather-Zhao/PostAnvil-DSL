@@ -20,6 +20,8 @@
 #include "type.hpp"
 #include "scene.hpp"
 #include "compiler_error.hpp"
+#include "runtime_check.hpp"
+#include "attribute_types.hpp"
 
 namespace postanvil {
 
@@ -77,8 +79,8 @@ public: // public method:
 			report_semantic_error(err, ctx);
 		}
 		const auto& func = typed.func;
-		return [func](const Instance& self, EvaluationContext& ctx) {
-			return func(self, ctx).as_bool();
+		return [func](EvaluationContext& ctx) {
+			return detail::require_runtime_bool(func(ctx), "Bool expression");
 		};
 	}
 
@@ -97,8 +99,8 @@ public: // public method:
 			report_semantic_error(err, ctx);
 		}
 		const auto& func = typed.func;
-		return [func](const Instance& self, EvaluationContext& ctx) {
-			return func(self, ctx).as_num();
+		return [func](EvaluationContext& ctx) {
+			return func(ctx).as_num();
 		};
 	}
 
@@ -117,8 +119,8 @@ public: // public method:
 			report_semantic_error(err, ctx);
 		}
 		const auto& func = typed.func;
-		return [func](const Instance& self, EvaluationContext& ctx) {
-			return func(self, ctx).as_str();
+		return [func](EvaluationContext& ctx) {
+			return func(ctx).as_str();
 		};
 	}
 
@@ -132,10 +134,17 @@ public: // public method:
 	 *						  2.字符串变量: cls_name : STR
 	 */
 	StrFunc compileClassExpr(::PostAnvilParser::Class_exprContext* ctx) {
+		// 内置全实例类别
+		if (ctx->ALL_INST()) {
+			return [](EvaluationContext&) {
+				return std::string(Scene::ALL_INST_CLASS);
+			};
+		}
+
 		// 字符串字面量
 		if (ctx->STRING()) {
 			std::string s = utils::strip_quotes(utils::get_upper_text(ctx->STRING()));
-			return [s = std::move(s)](const Instance&, EvaluationContext&) {
+			return [s = std::move(s)](EvaluationContext&) {
 				return s;
 			};
 		}
@@ -152,7 +161,7 @@ public: // public method:
 					"Class expression requires STR, got {}", type_name(var_type)), ctx);
 			}
 
-			return [var = std::move(var)](const Instance&, EvaluationContext& ctx) {
+			return [var = std::move(var)](EvaluationContext& ctx) {
 				Val val = ctx.get_var(var);
 				auto str = val.as_str();
 				utils::to_upper_inplace(str);
@@ -201,8 +210,9 @@ private:
 			}
 			left = {
 				[l = std::move(left.func), r = std::move(right.func)]
-				(const Instance& self, EvaluationContext& ctx) -> Val {
-					return l(self, ctx).as_bool() || r(self, ctx).as_bool();
+				(EvaluationContext& ctx) -> Val {
+					return detail::require_runtime_bool(l(ctx), "OR operand")
+						|| detail::require_runtime_bool(r(ctx), "OR operand");
 				},
 				Type::T_BOOL
 			};
@@ -246,8 +256,9 @@ private:
 				report_semantic_error(err, ctx);
 			}
 			left = { [l = std::move(left.func), r = std::move(right.func)]
-				(const Instance& self, EvaluationContext& ctx) -> Val {
-					return l(self, ctx).as_bool() && r(self, ctx).as_bool();
+				(EvaluationContext& ctx) -> Val {
+					return detail::require_runtime_bool(l(ctx), "AND operand")
+						&& detail::require_runtime_bool(r(ctx), "AND operand");
 				},
 				Type::T_BOOL
 			};
@@ -277,8 +288,8 @@ private:
 			report_semantic_error(err, ctx);
 		}
 		return { [r = std::move(rhs.func)]
-			(const Instance& self, EvaluationContext& ctx) -> Val {
-				return !r(self, ctx).as_bool();
+			(EvaluationContext& ctx) -> Val {
+				return !detail::require_runtime_bool(r(ctx), "NOT operand");
 			},
 			Type::T_BOOL
 		};
@@ -328,9 +339,9 @@ private:
 		}
 
 		return { [l = std::move(left.func), r = std::move(right.func), op = std::move(op)]
-			(const Instance& self, EvaluationContext& ctx) -> Val {
-				auto lval = l(self, ctx);
-				auto rval = r(self, ctx);
+			(EvaluationContext& ctx) -> Val {
+				auto lval = l(ctx);
+				auto rval = r(ctx);
 				if (op == ">")  return lval >  rval;
 				if (op == "<")  return lval <  rval;
 				if (op == ">=") return lval >= rval;
@@ -392,9 +403,9 @@ private:
 
 			left = {
 				[l = std::move(left.func), r = std::move(right.func), o = std::move(op)]
-				(const Instance& self, EvaluationContext& ctx) {
-					Val lv = l(self, ctx);
-					Val rv = r(self, ctx);
+				(EvaluationContext& ctx) {
+					Val lv = l(ctx);
+					Val rv = r(ctx);
 					if (o == "+") return lv + rv;
 					if (o == "-") return lv - rv;
 					throw PARuntimeError(std::format("Unknown operation: {}", o));
@@ -446,9 +457,9 @@ private:
 
 			left = {
 				[l = std::move(left.func), r = std::move(right.func), o = std::move(op)]
-				(const Instance& self, EvaluationContext& ctx) {
-					Val lv = l(self, ctx);
-					Val rv = r(self, ctx);
+				(EvaluationContext& ctx) {
+					Val lv = l(ctx);
+					Val rv = r(ctx);
 					if (o == "*") return lv * rv;
 					if (o == "/") return lv / rv;
 					throw PARuntimeError(std::format("Unknown operation: {}", o));
@@ -481,8 +492,8 @@ private:
 
 			return {
 				[r = std::move(rhs.func)]
-				(const Instance& self, EvaluationContext& ctx) -> Val {
-					return -(r(self, ctx).as_num());
+				(EvaluationContext& ctx) -> Val {
+					return -(r(ctx).as_num());
 				},
 				Type::T_NUM
 			};
@@ -517,7 +528,7 @@ private:
 		// SELF 当前实例值
 		if (ctx->SELF()) {
 			return {
-				[](const Instance&, EvaluationContext& eval_ctx) -> Val {
+				[](EvaluationContext& eval_ctx) -> Val {
 					if (!eval_ctx.curr_handle) {
 						throw PARuntimeError("SELF is unavailable outside an instance context");
 					}
@@ -558,9 +569,15 @@ private:
 	 * @return TypedExpr	- T_NUM 类型的闭包
 	 */
 	TypedExpr compileNumber(::PostAnvilParser::PrimaryContext* ctx) {
-		double v = std::stod(ctx->NUMBER()->getText());
+		double v;
+		try {
+			v = std::stod(ctx->NUMBER()->getText());
+		}
+		catch (const std::out_of_range&) {
+			report_semantic_error("Numeric literal out of range", ctx);
+		}
 		return {
-			[v](const Instance&, EvaluationContext&) {
+			[v](EvaluationContext&) {
 				return Val(v);
 			},
 			Type::T_NUM
@@ -576,7 +593,7 @@ private:
 	TypedExpr compileString(::PostAnvilParser::PrimaryContext* ctx) {
 		std::string s = utils::strip_quotes(ctx->STRING()->getText());
 		return {
-			[s = std::move(s)](const Instance&, EvaluationContext&) {
+			[s = std::move(s)](EvaluationContext&) {
 				return Val(s);
 			},
 			Type::T_STR
@@ -593,7 +610,7 @@ private:
 		std::string text = utils::get_upper_text(ctx->BOOL_LIT());
 		bool v = (text == "TRUE");
 		return {
-			[v](const Instance&, EvaluationContext&) {
+			[v](EvaluationContext&) {
 				return Val(v);
 			},
 			Type::T_BOOL
@@ -616,7 +633,7 @@ private:
 		}
 
 		return {
-			[var](const Instance&, EvaluationContext& ctx) -> Val {
+			[var](EvaluationContext& ctx) -> Val {
 				// 使用 get_var 查找局部/全局
 				return ctx.get_var(var);
 			},
@@ -625,17 +642,16 @@ private:
 	}
 
 	/**
-	 * @brief 编译属性访问表达式，属性均为动态可变类型，故闭包返回 ANY ，支持以下形式
-	 *			1. self.prop	: 实例的属性访问，T_ANY，InstanceAttr
-	 *			2. class.prop	: 类别的属性访问，T_ANY，ClassAttr
-	 *			3. var.prop		: 变量的属性访问，T_ANY，VarInstanceAttr
-	 *							对于 var 为预定义对象的情况，解析其属性
-	 *							对于 var 为循环实例的情况，将其解析为实例，即 1 的情况
-	 *							对于 var 为字串类型的情况，将其解析为类别，即 2 的情况
-	 *			4. object.(expr): 显式动态属性访问，expr 必须在运行时产生 STR 属性名
+	 * @brief 编译属性访问表达式
+	 * @details 静态属性名先查询 attribute_types 的内置属性目录，再推导类型：
+	 *			1. self.prop / 已声明为 INST 的变量：使用实例属性类型，自定义属性为 ANY
+	 *			2. 字符串字面量 / 已声明为 STR 的变量：使用类别属性类型，COUNT 为 NUM
+	 *			3. img.prop：使用图像属性类型，未知图像属性在编译期报错
+	 *			4. 静态类型为 ANY 的变量：对象实际可能是 INST 或 STR，结果保持 ANY
+	 *			5. object.(expr)：属性名在运行时确定，结果保持 ANY
 	 *
 	 * @param ctx			- AttributeContext 节点
-	 * @return TypedExpr	- T_ANY 类型的闭包
+	 * @return TypedExpr	- 带有静态推导类型的闭包；无法静态确定的属性为 T_ANY
 	 */
 	TypedExpr compileAttribute(::PostAnvilParser::AttributeContext* ctx) {
 		auto normalize_prop = [](std::string prop) {
@@ -646,11 +662,12 @@ private:
 		// 1. self.prop		: SELF '.' IDENTIFIER
 		if (auto* inst = dynamic_cast<::PostAnvilParser::InstanceAttrContext*>(ctx)) {
 			auto prop = utils::get_upper_text(inst->IDENTIFIER());
+			Type result_type = attribute_types::instance_property(prop);
 			return {
-				[prop](const Instance&, EvaluationContext& ctx) -> Val {
-					return ctx.scene.get_inst_prop(ctx.curr_handle, prop);
+				[prop](EvaluationContext& ctx) -> Val {
+					return ctx.scene.inst_prop(ctx.curr_handle, prop);
 				},
-				Type::T_ANY
+				result_type
 			};
 		}
 
@@ -658,11 +675,12 @@ private:
 		if (auto* cls = dynamic_cast<::PostAnvilParser::ClassAttrContext*>(ctx)) {
 			auto cls_name = utils::strip_quotes(utils::get_upper_text(cls->STRING()));
 			auto prop = utils::get_upper_text(cls->IDENTIFIER());
+			Type result_type = attribute_types::class_property(prop);
 			return {
-				[cls_name, prop](const Instance&, EvaluationContext& ctx) -> Val {
-					return ctx.scene.get_cls_prop(cls_name, prop);
+				[cls_name, prop](EvaluationContext& ctx) -> Val {
+					return ctx.scene.cls_prop(cls_name, prop);
 				},
-				Type::T_ANY
+				result_type
 			};
 		}
 
@@ -677,12 +695,17 @@ private:
 			auto prop = utils::get_upper_text(identifiers[1]);
 
 			// 1. img.prop	: 预定义图像对象属性
-			if (object == OBJECT_IMAGE) {
+			if (object == OBJECT_IMAGE && (!m_type_scope || !m_type_scope->checkup(object))) {
+				const auto result_type = attribute_types::image_property(prop);
+				if (!result_type.has_value()) {
+					report_semantic_error(
+						std::format("Unknown image property '{}'", prop), ctx);
+				}
 				return {
-					[prop](const Instance&, EvaluationContext& ctx) -> Val {
-						return ctx.scene.get_img_prop(prop);
+					[prop](EvaluationContext& ctx) -> Val {
+						return ctx.scene.img_prop(prop);
 					},
-					Type::T_ANY
+					*result_type
 				};
 			}
 
@@ -696,22 +719,23 @@ private:
 					"Property access requires INST or STR, got {}", type_name(object_type)), ctx);
 			}
 
+			Type result_type = attribute_types::object_property(object_type, prop);
 			return {
-				[object, prop](const Instance&, EvaluationContext& ctx) -> Val {
+				[object, prop](EvaluationContext& ctx) -> Val {
 					Val object_val = ctx.get_var(object);
 					if (type_strict_equal(object_val.type(), Type::T_INST)) {
-						return ctx.scene.get_inst_prop(object_val.as_inst(), prop);
+						return ctx.scene.inst_prop(object_val.as_inst(), prop);
 					}
 					if (type_strict_equal(object_val.type(), Type::T_STR)) {
 						std::string cls_name = object_val.as_str();
 						utils::to_upper_inplace(cls_name);
-						return ctx.scene.get_cls_prop(cls_name, prop);
+						return ctx.scene.cls_prop(cls_name, prop);
 					}
 					throw PARuntimeError(std::format(
 						"Property access on '{}' requires INST or STR, got {}",
 						object, type_name(object_val.type())));
 				},
-				Type::T_ANY
+				result_type
 			};
 		}
 
@@ -720,9 +744,9 @@ private:
 			auto prop_expr = compileAsStr(inst->expr());
 			return {
 				[prop_expr = std::move(prop_expr), normalize_prop]
-				(const Instance& self, EvaluationContext& ctx) -> Val {
-					auto prop = normalize_prop(prop_expr(self, ctx));
-					return ctx.scene.get_inst_prop(ctx.curr_handle, prop);
+				(EvaluationContext& ctx) -> Val {
+					auto prop = normalize_prop(prop_expr(ctx));
+					return ctx.scene.inst_prop(ctx.curr_handle, prop);
 				},
 				Type::T_ANY
 			};
@@ -734,9 +758,9 @@ private:
 			auto prop_expr = compileAsStr(cls->expr());
 			return {
 				[cls_name, prop_expr = std::move(prop_expr), normalize_prop]
-				(const Instance& self, EvaluationContext& ctx) -> Val {
-					auto prop = normalize_prop(prop_expr(self, ctx));
-					return ctx.scene.get_cls_prop(cls_name, prop);
+				(EvaluationContext& ctx) -> Val {
+					auto prop = normalize_prop(prop_expr(ctx));
+					return ctx.scene.cls_prop(cls_name, prop);
 				},
 				Type::T_ANY
 			};
@@ -747,12 +771,12 @@ private:
 			auto object = utils::get_upper_text(var->IDENTIFIER());
 			auto prop_expr = compileAsStr(var->expr());
 
-			if (object == OBJECT_IMAGE) {
+			if (object == OBJECT_IMAGE && (!m_type_scope || !m_type_scope->checkup(object))) {
 				return {
 					[prop_expr = std::move(prop_expr), normalize_prop]
-					(const Instance& self, EvaluationContext& ctx) -> Val {
-						auto prop = normalize_prop(prop_expr(self, ctx));
-						return ctx.scene.get_img_prop(prop);
+					(EvaluationContext& ctx) -> Val {
+						auto prop = normalize_prop(prop_expr(ctx));
+						return ctx.scene.img_prop(prop);
 					},
 					Type::T_ANY
 				};
@@ -770,16 +794,16 @@ private:
 
 			return {
 				[object, prop_expr = std::move(prop_expr), normalize_prop]
-				(const Instance& self, EvaluationContext& ctx) -> Val {
-					auto prop = normalize_prop(prop_expr(self, ctx));
+				(EvaluationContext& ctx) -> Val {
+					auto prop = normalize_prop(prop_expr(ctx));
 					Val object_val = ctx.get_var(object);
 					if (type_strict_equal(object_val.type(), Type::T_INST)) {
-						return ctx.scene.get_inst_prop(object_val.as_inst(), prop);
+						return ctx.scene.inst_prop(object_val.as_inst(), prop);
 					}
 					if (type_strict_equal(object_val.type(), Type::T_STR)) {
 						std::string cls_name = object_val.as_str();
 						utils::to_upper_inplace(cls_name);
-						return ctx.scene.get_cls_prop(cls_name, prop);
+						return ctx.scene.cls_prop(cls_name, prop);
 					}
 					throw PARuntimeError(std::format(
 						"Dynamic property access on '{}' requires INST or STR, got {}",
@@ -810,10 +834,15 @@ private:
 
 		// 查询函数返回类型
 		Type ret_type = Type::T_ANY;
+		std::vector<Type> param_types;
 		auto it = m_functions->find(func_name);
 		if (it != m_functions->end()) {
+			if (it->second.is_compiling) {
+				report_semantic_error(std::format(
+					"Recursive call to function '{}' is not supported", func_name), ctx);
+			}
 			ret_type = it->second.ret_type;
-			const auto& param_types = it->second.param_types;
+			param_types = it->second.param_types;
 			if (arg_exprs.size() != param_types.size()) {
 				report_semantic_error(std::format(
 					"Function '{}' expects {} arguments, got {}",
@@ -832,8 +861,9 @@ private:
 		}
 
 		return {
-			[func_name, arg_exprs = std::move(arg_exprs)]
-			(const Instance& self, EvaluationContext& ctx) -> Val {
+			[func_name, arg_exprs = std::move(arg_exprs),
+			 param_types = std::move(param_types), ret_type]
+			(EvaluationContext& ctx) -> Val {
 				auto it = ctx.functions.find(func_name);
 				if (it == ctx.functions.end()) {
 					throw PARuntimeError(std::format("Undefined function: '{}'", func_name));
@@ -844,10 +874,21 @@ private:
 				std::vector<Val> args;
 				args.reserve(arg_exprs.size());
 				for (auto& arg_expr : arg_exprs) {
-					args.emplace_back(arg_expr.func(self, ctx));
+					args.emplace_back(arg_expr.func(ctx));
+				}
+				for (size_t i = 0; i < args.size(); ++i) {
+					detail::require_runtime_type(
+						args[i],
+						param_types[i],
+						std::format("Argument {} of function '{}'", i + 1, func_name));
 				}
 
-				return compiled_func.func(args, self, ctx);
+				Val result = compiled_func.func(args, ctx);
+				detail::require_runtime_type(
+					result,
+					ret_type,
+					std::format("Return value of function '{}'", func_name));
+				return result;
 			},
 			ret_type
 		};

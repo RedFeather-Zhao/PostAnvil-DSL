@@ -1,0 +1,11 @@
+# @description 多行条件中的每一行都必须成立；单行内用 OR 控制优先级。
+# @instance A 0 0 100 100 0.80
+# @instance A 0 0 100 10 0.80
+# @instance A 0 0 10 100 0.80
+# @instance A 0 0 10 10 0.80
+RULE FILTER "A" {
+	self.w > 20
+	self.h > 20 OR self.conf > 0.95
+}
+# @expect count A 1
+# @expect ids A 1

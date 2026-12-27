@@ -1,0 +1,9 @@
+# @description ANY 参数把类型检查推迟到运行期：非法操作在求值时报 PARuntimeError。
+# @instance A 0 0 10 10 0.80
+# @expect runtime_error "Subtraction requires NUM operands"
+RULE FUNC sub(a: NUM, b: ANY) -> NUM {
+	RETURN a - b
+}
+RULE ATTR "A" {
+	self.bad = sub(1, "x")
+}

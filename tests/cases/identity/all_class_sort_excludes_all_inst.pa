@@ -1,0 +1,12 @@
+# @description SORT @ALL_CLASS 分别为每个普通类别排序，ALL_INST 视图保持原顺序。
+# @instance A 0 0 10 10 0.50
+# @instance A 0 0 30 30 0.50
+# @instance B 0 0 20 20 0.50
+# @instance B 0 0 40 40 0.50
+# @expect ids A 2 1
+# @expect ids B 4 3
+# @expect ids ALL_INST 1 2 3 4
+# @expect count ALL_INST 4
+RULE SORT @ALL_CLASS {
+	self.area DESC
+}

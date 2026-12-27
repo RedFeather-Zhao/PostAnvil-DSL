@@ -1,0 +1,12 @@
+# @instance P 0 0 10 10 0.80
+RULE FUNC bad() -> NUM {
+	ANY value = self.conf
+	value = "oops"
+	RETURN value
+}
+RULE ATTR "P" {
+	self.bad = bad()
+}
+# @description 内置属性已静态推导为 NUM；以它为初值的 ANY 声明同样推导为 NUM，后续赋 STR 被拒绝。
+# @expect compile_error semantic
+# @expect compile_what_contains "Type mismatch: variable 'VALUE' is NUM, assigned STR"

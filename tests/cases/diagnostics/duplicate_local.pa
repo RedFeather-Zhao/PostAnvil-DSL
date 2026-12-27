@@ -1,0 +1,8 @@
+# @description 同一作用域禁止重新声明局部变量。
+# @expect compile_error semantic
+# @expect compile_what_contains "already declared"
+RULE FUNC f() -> NUM {
+ NUM a = 1
+ NUM A = 2
+ RETURN a
+}

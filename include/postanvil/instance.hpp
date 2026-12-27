@@ -12,6 +12,7 @@
 #include "detail.hpp"
 #include "error.hpp"
 #include "type.hpp"
+#include "utils.hpp"
 
 #include <algorithm>
 #include <array>
@@ -55,7 +56,7 @@ public:
 	[[nodiscard]] double x1()		const noexcept	{ return m_x1; }
 	[[nodiscard]] double y1()		const noexcept	{ return m_y1; }
 	[[nodiscard]] double conf()		const noexcept	{ return m_conf; }
-	[[nodiscard]] InstanceId id()	const noexcept	{ return m_id; }
+	[[nodiscard]] InstId id()		const noexcept	{ return m_id; }
 
 	void set_w(double value)		noexcept		{ m_w = value; }
 	void set_h(double value)		noexcept		{ m_h = value; }
@@ -95,16 +96,18 @@ public:
 	 * @throws PARuntimeError	- 内置只读属性或值类型非法时抛出
 	 */
 	void set_prop(const std::string& name, Val value) {
-		if (name == "W")		{ set_w(value.as_num());	return; }
-		if (name == "H")		{ set_h(value.as_num());	return; }
-		if (name == "X1")		{ set_x1(value.as_num());	return; }
-		if (name == "Y1")		{ set_y1(value.as_num());	return; }
-		if (name == "CONF")		{ set_conf(value.as_num());	return; }
+		std::string normalized_name;
+		const auto prop = utils::to_upper_if_needed(name, normalized_name);
+		if (prop == "W")		{ set_w(value.as_num());	return; }
+		if (prop == "H")		{ set_h(value.as_num());	return; }
+		if (prop == "X1")		{ set_x1(value.as_num());	return; }
+		if (prop == "Y1")		{ set_y1(value.as_num());	return; }
+		if (prop == "CONF")		{ set_conf(value.as_num());	return; }
 
-		if (s_builtin_props.contains(name)) {
-			throw PARuntimeError("Property '" + name + "' is a read-only built-in property");
+		if (s_builtin_props.contains(prop)) {
+			throw PARuntimeError("Property '" + std::string(prop) + "' is a read-only built-in property");
 		}
-		m_props.insert_or_assign(name, std::move(value));
+		m_props.insert_or_assign(std::string(prop), std::move(value));
 	}
 
 	/**
@@ -116,10 +119,12 @@ public:
 	 */
 	[[nodiscard]]
 	Val get_prop(const std::string& name) const {
-		if (const auto it = m_props.find(name); it != m_props.end()) {
+		std::string normalized_name;
+		const auto prop = utils::to_upper_if_needed(name, normalized_name);
+		if (const auto it = m_props.find(prop); it != m_props.end()) {
 			return it->second;
 		}
-		throw PARuntimeError("Property '" + name + "' not found in instance");
+		throw PARuntimeError("Property '" + std::string(prop) + "' not found in instance");
 	}
 
 	/**
@@ -129,18 +134,22 @@ public:
 	 * @throws PARuntimeError	- 属性不存在时抛出
 	 */
 	void del_prop(const std::string& name) {
-		if (m_props.erase(name) == 0) {
-			throw PARuntimeError("Property '" + name + "' not found in instance");
+		std::string normalized_name;
+		const auto prop = utils::to_upper_if_needed(name, normalized_name);
+		const auto it = m_props.find(prop);
+		if (it == m_props.end()) {
+			throw PARuntimeError("Property '" + std::string(prop) + "' not found in instance");
 		}
+		m_props.erase(it);
 	}
 
 private:
 
-	friend struct Scene;
-	void set_id(InstanceId id) noexcept {
+	friend class Scene;
+	void set_id(InstId id) noexcept {
 		m_id = id;
 	}
-	InstanceId m_id = 0;			//< 实例 ID，由 Scene 统一分配
+	InstId m_id = 0;			//< 实例 ID，由 Scene 统一分配
 
 	double m_x1		= 0.0;			//< 左上角 x 坐标
 	double m_y1		= 0.0;			//< 左上角 y 坐标

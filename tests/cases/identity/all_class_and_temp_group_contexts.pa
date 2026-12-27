@@ -1,0 +1,16 @@
+# @description @ALL_CLASS 与逗号临时组逐类别执行，同一共享 ID 在各上下文分别处理。
+# @instance PERSON 0 0 10 10 0.90
+# @instance PERSON 0 0 10 10 0.40
+# @add_to ALSO_PERSON 1
+# @expect by_id_num 1 CONF 2.9
+# @expect count PERSON 1
+# @expect ids PERSON 1
+# @expect count ALSO_PERSON 1
+# @expect ids ALSO_PERSON 1
+# @expect inst_count 2
+RULE ATTR @ALL_CLASS {
+	self.conf = self.conf + 1
+}
+RULE FILTER "person", "also_person" {
+	self.index == 1
+}

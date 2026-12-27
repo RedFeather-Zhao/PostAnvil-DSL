@@ -1,0 +1,20 @@
+# @description 字符串排序键按字典序升序，并用 id 作为确定性次级键。
+# @instance PERSON 0 0 10 10 0.90
+# @instance PERSON 0 0 10 10 0.30
+# @instance PERSON 0 0 10 10 0.70
+# @expect ids PERSON 1 3 2
+RULE FUNC label(c: NUM) -> STR {
+	IF c < 0.5 {
+		RETURN "C"
+	} ELIF c < 0.8 {
+		RETURN "B"
+	}
+	RETURN "A"
+}
+RULE ATTR "person" {
+	self.tag = label(self.conf)
+}
+RULE SORT "person" {
+	self.tag ASC
+	self.id ASC
+}
